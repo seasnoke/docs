@@ -1,33 +1,83 @@
 ---
-title: Tasks
-description: Create, list, and manage tasks via the REST API.
+title: Projects and Threads
+description: Create projects, start threads, send messages, answer requests, and stream updates.
 icon: ListChecks
 ---
 
-## Create a Task
+The user-facing unit of work is a **thread** inside a project. There is no separate `/api/tasks` collection in the shared client protocol; older task-oriented documentation referred to the work that is now represented by threads and runs.
+
+## Projects
+
+List projects visible to the environment:
 
 ```http
-POST /v1/tasks
+GET /api/projects
 ```
 
-```json
-{
-  "title": "Add rate limiting",
-  "description": "Implement Redis-backed rate limiter",
-  "agents": 3,
-  "strategy": "parallel",
-  "repository": "github.com/acme/api"
-}
-```
-
-## List Tasks
+On a local host, register an existing folder, clone a git URL, or initialize a new repository through the host-only route:
 
 ```http
-GET /v1/tasks?status=running&limit=10
+POST /api/host/projects
 ```
 
-## Get Task
+The host accepts bodies shaped as `{name, path}`, `{name, path, git_url}`, or `{name, path, init: true}`.
+
+## Threads
+
+List or create threads in a project:
 
 ```http
-GET /v1/tasks/{task_id}
+GET /api/projects/{project}/threads
+POST /api/projects/{project}/threads
 ```
+
+A create body can include an initial message, title, model, agent runtime, reasoning effort, permission mode, interaction mode, attachments, base branch, and an idempotency key. On hosts, `worktree: true` asks for an isolated git worktree.
+
+Read, update, or delete one thread:
+
+```http
+GET /api/projects/{project}/threads/{thread}
+PATCH /api/projects/{project}/threads/{thread}
+DELETE /api/projects/{project}/threads/{thread}
+```
+
+## Messages
+
+Read the timeline or send a user message:
+
+```http
+GET /api/projects/{project}/threads/{thread}/messages
+POST /api/projects/{project}/threads/{thread}/messages
+```
+
+A send body carries the content, optional metadata, a client command id for idempotency, and a dispatch mode. `queue` is the default; `steer` interrupts the current direction and moves the new instruction to the front.
+
+## Approvals and questions
+
+Approval and question cards share the answer route:
+
+```http
+POST /api/projects/{project}/threads/{thread}/approvals/{request}
+```
+
+Send `{option_id}` for an approval, `{answers}` for a question, or an empty body to cancel or skip.
+
+## Streaming
+
+Open the thread stream with Server-Sent Events:
+
+```http
+GET /api/projects/{project}/threads/{thread}/stream
+```
+
+The stream sends `ready`, `changed`, and `live` frames. `changed` means refetch the thread or messages; `live` carries the currently streaming reply or reasoning snapshot.
+
+## Interrupting
+
+Stop a running or queued turn:
+
+```http
+POST /api/projects/{project}/threads/{thread}/interrupt
+```
+
+The request names the user message whose run should stop.

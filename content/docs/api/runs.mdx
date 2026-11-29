@@ -1,23 +1,64 @@
 ---
 title: Runs
-description: Monitor and interact with agent runs.
+description: Inspect and control individual turns inside a thread.
 icon: Play
 ---
 
-## List Runs
+A run is one attempt or turn inside a thread. Runs are nested under their project and thread rather than exposed as a top-level `/v1/runs` collection.
+
+## List runs
 
 ```http
-GET /v1/runs?task_id=task_123&status=succeeded
+GET /api/projects/{project}/threads/{thread}/runs
 ```
 
-## Get Run Logs
+Useful query parameters include:
+
+- `limit` — page size
+- `before` — pagination cursor
+- `live=true` — include queued and running runs
+
+## Get one run
 
 ```http
-GET /v1/runs/{run_id}/logs
+GET /api/projects/{project}/threads/{thread}/runs/{run}
 ```
 
-## Get Run Diff
+The detail response includes the run and its latest reply.
+
+## Retry a finished run
 
 ```http
-GET /v1/runs/{run_id}/diff
+POST /api/projects/{project}/threads/{thread}/runs/{run}/retry
 ```
+
+Retrying requeues the finished run's message instead of editing history in place.
+
+## Reorder or steer queued work
+
+Move a queued run:
+
+```http
+POST /api/projects/{project}/threads/{thread}/runs/{run}/move
+```
+
+Steer a queued run to the front:
+
+```http
+POST /api/projects/{project}/threads/{thread}/runs/{run}/steer
+```
+
+Steering cancels the live turn and restarts with the steered instruction. Queue edits apply only while the message is still queued; once its run starts, edit or deletion returns a conflict.
+
+## Edit a queued message
+
+```http
+PATCH /api/projects/{project}/threads/{thread}/messages/{message}
+DELETE /api/projects/{project}/threads/{thread}/messages/{message}
+```
+
+These routes are for queued user messages. They do not rewrite a turn that already ran.
+
+## Related thread operations
+
+Threads also support fork, lineage, merge-back, rewind, per-turn changes, compaction, shelves, read state, search, schedules, and workspace operations. The exact availability can vary by environment; host capabilities are reported by `GET /api/host/info`, and unsupported cloud-only or host-only surfaces answer with an error such as 404 rather than being hidden protocol requirements.

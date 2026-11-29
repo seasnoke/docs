@@ -1,58 +1,78 @@
 ---
-title: CLI
-description: The SeaSnoke CLI is your primary interface for managing agents, tasks, and runs from the terminal.
+title: Command Line
+description: Run the Seasnoke host headlessly and control its listen address, data directory, web build, and recovery token.
 icon: Terminal
 ---
 
-## Installation
+The native app is the primary Seasnoke interface. Its bundled executable also has a headless mode for machines that should run threads without opening the desktop UI.
 
-Install the CLI with the script for your platform.
-
-```bash
-curl -fsSL https://install.seasnoke.dev | bash
-```
-
-On Windows PowerShell:
-
-```powershell
-irm https://install.seasnoke.dev/windows | iex
-```
-
-With Homebrew:
+## Start the host
 
 ```bash
-brew tap seasnoke/tap
-brew install seasnoke
+seasnoke serve
 ```
 
-## Global Commands
+These forms are equivalent headless entry points:
 
-- `seasnoke auth` manages authentication.
-- `seasnoke task` creates and manages tasks.
-- `seasnoke runs` monitors agent runs.
-- `seasnoke workspace` manages workspaces.
+- `seasnoke serve`
+- `seasnoke --headless`
+- launching the Linux executable with no graphical display available
 
-## Task Commands
+The host prints its URL and pairing information at startup. On a non-loopback bind it also prints the owner recovery token and a terminal QR code when output is a terminal.
 
-| Command | Description |
+## Options
+
+```bash
+seasnoke serve \
+  --listen 0.0.0.0:4777 \
+  --data-dir /var/lib/seasnoke \
+  --web-dir /opt/seasnoke/web
+```
+
+| Option | Meaning |
 | --- | --- |
-| `seasnoke task submit <file>` | Submit a new task from a markdown file. |
-| `seasnoke task list` | List all tasks in the workspace. |
-| `seasnoke task get <id>` | Get details of a specific task. |
-| `seasnoke task cancel <id>` | Cancel a running task. |
+| `--listen <addr>` | Primary bind address. Loopback-only operation is trusted; a non-loopback bind is remote from startup and requires credentials. |
+| `--data-dir <dir>` | Where projects, threads, settings, secrets metadata, attachments, and worktrees are stored. Defaults to the platform application-data directory. |
+| `--web-dir <dir>` | Serve a web build of the app at `/` with single-page-app fallback. Without it, the host looks for a `web/` directory next to the executable. |
+| `--token <token>` | Owner recovery credential. When omitted, the host generates one and stores it in `<data-dir>/pairing_token` with owner-only permissions. |
 
-## Run Commands
+Use pairing codes for normal devices. Treat the owner recovery token as a secret.
 
-| Command | Description |
-| --- | --- |
-| `seasnoke runs list` | List all agent runs. |
-| `seasnoke runs get <id>` | Get run details and status. |
-| `seasnoke runs logs <id>` | Stream logs from a run. |
-| `seasnoke runs diff <id>` | View the diff output of a run. |
+## Examples
 
-## Workspace Commands
+Run only on the machine itself:
 
-| Command | Description |
-| --- | --- |
-| `seasnoke workspace info` | Show current workspace details. |
-| `seasnoke workspace switch <id>` | Switch to a different workspace. |
+```bash
+seasnoke serve --listen 127.0.0.1:4777
+```
+
+Run on a trusted LAN:
+
+```bash
+seasnoke serve --listen 0.0.0.0:4777
+```
+
+Run with LAN discovery:
+
+```bash
+SEASNOKE_MDNS=1 seasnoke serve --listen 0.0.0.0:4777
+```
+
+Serve the web client from the same host:
+
+```bash
+seasnoke serve --listen 0.0.0.0:4777 --web-dir ./web
+```
+
+## Authentication behavior
+
+- Loopback-only operation is trusted and needs no credential.
+- Enabling remote access, or starting on a non-loopback bind, makes `/api/*` require a bearer credential.
+- Accepted credentials include paired-device tokens, personal API tokens, the owner recovery token, internal per-run agent tokens, and Zalthar access tokens on hosts configured for Zalthar.
+- `GET /api/host/info` and the pairing exchange endpoint remain open by design; failed pairing attempts are rate-limited.
+
+See [Connect another machine](/docs/getting-started/connect-another-machine) for the pairing flow and safe ways to reach a host beyond a trusted LAN.
+
+## Data location
+
+The data directory contains the host database, project avatars, secret-store fallback, personal skills, and git worktrees used by threads. Use `--data-dir` when running a throwaway or isolated host. Do not put secrets directly in command lines or documentation; prefer the app's secret-request and keychain flows.

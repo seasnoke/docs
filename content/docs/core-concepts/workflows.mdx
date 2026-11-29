@@ -1,179 +1,76 @@
 ---
 title: Workflows
-description: Manage tasks, dependencies, retries, and validation.
+description: Practical ways to run, steer, schedule, transfer, and review Seasnoke threads.
 icon: Layers
 ---
 
-## Task Dependencies
+Seasnoke workflows are built from threads rather than a separate task-dependency engine. A good workflow keeps each thread focused, preserves evidence, and uses follow-ups or child threads only when they make review easier.
 
-Tasks, workspaces, and graph threads can depend on earlier work. SeaSnoke uses those dependencies to decide what is ready to run, what can run in parallel, and what still needs to wait.
+## Single-thread iteration
 
-```mermaid
-flowchart TD
-  A[Open workspace] --> B[Prepare environment]
-  B --> C[Planner]
-  C --> D[Worker: data change]
-  C --> E[Worker: API]
-  D --> F[Reducer]
-  E --> F
-  F --> G[Verifier]
-  G --> H[Ready for review]
+The default workflow is one narrow thread:
+
+1. Choose the environment, project, and branch.
+2. Send a narrow prompt.
+3. Watch the work log and answer approvals or questions.
+4. Review the answer and changed files.
+5. Send follow-ups in the same thread.
+6. Publish only after validation and review.
+
+Use the same thread while the context remains relevant. The agent can use prior messages, repository state, and thread memory instead of reconstructing the task from scratch.
+
+## Queue and steer
+
+A follow-up sent during a running turn is queued by default. Queued messages can be edited, deleted, or reordered before they start.
+
+Use **queue** when the current turn is still useful. Use **steer** when the agent is going in the wrong direction and should stop its current line of work. Steering is intentionally stronger: it interrupts the active turn and moves the new instruction forward.
+
+## Plan-first work
+
+For risky or ambiguous work, start in a planning-oriented interaction mode or ask for a plan before edits. Review the proposed plan, correct it, then let the agent implement. This is especially useful for migrations, public API changes, or work touching several packages.
+
+## Parallel and delegated work
+
+Delegate or manually start parallel threads only when the parts are independently reviewable. Good examples are separate documentation and implementation slices, independent packages, or comparing two implementations of the same small problem.
+
+Avoid parallel threads that all edit the same interface at once. Establish the contract first, then split implementation work after the decision exists.
+
+The subagents surface shows child status and lets you inspect or stop delegated work. Forks are better when you want to branch the conversation itself; delegated children are better when a parent agent owns coordination.
+
+## Multi-environment workflows
+
+A thread can be copied or moved to another environment with a compact transcript handoff. This is useful when exploration begins locally but should continue on a remote host or cloud workspace.
+
+Moving archives the source thread after the target exists; copying leaves it active. The handoff is a summary, not a perfect transfer of every local machine detail, so review environment-specific instructions before continuing.
+
+## Scheduled threads
+
+Projects can define recurring prompts. Schedules can target an existing thread or create a new thread, depending on configuration. Use them for repetitive maintenance such as dependency review, generated documentation refresh, or periodic checks.
+
+Recurring prompts should be narrow and include validation instructions. A schedule that creates broad unreviewed work produces noise rather than value.
+
+## Validation workflow
+
+Treat validation as part of the prompt when it matters:
+
+```md
+Implement the parser fix.
+
+Validation:
+- Run the parser test suite.
+- Run the repository typecheck.
+- Report any test you could not run.
 ```
 
-```yaml
-dependencies:
-  - task: setup-database
-  - task: generate-migrations
-    optional: true
-```
+Then verify the claim in the work log. Passing checks are useful evidence, but they do not replace reading the diff. If validation failed because setup or instructions were incomplete, fix the project instructions or environment before retrying.
 
-Dependencies help teams break larger product work into smaller reviewable pieces without losing ordering. A task that changes a database shape may need to complete before a task that updates an API. A frontend worker may wait for the API contract to be selected. A verifier should wait until reducer output exists.
+## Keeping workflows reviewable
 
-Use dependencies when:
-
-- one task needs code produced by another task
-- validation would be misleading until another task lands
-- two tasks touch the same sensitive files
-- review should happen in a known order
-- a product milestone needs visible progress across several tasks
-
-Avoid dependencies when tasks are truly independent. Extra dependency edges slow work down and make the workflow harder to reason about.
-
-## Workflow States
-
-SeaSnoke workflows move workspaces and threads through clear states so teams can see what needs attention.
-
-Common states:
-
-- **Draft:** the task exists but is not ready to run.
-- **Ready:** the task has enough context and no blocking dependencies.
-- **Queued:** the task is waiting for a run.
-- **Running:** a run is active.
-- **Preparing environment:** the workspace is installing dependencies, starting services, or restoring a snapshot.
-- **Reviewing:** one or more candidates are ready for inspection.
-- **Blocked:** the task needs human input or an upstream dependency.
-- **Done:** the selected change has moved forward.
-
-```mermaid
-stateDiagram-v2
-  [*] --> Draft
-  Draft --> Ready
-  Ready --> Queued
-  Queued --> Preparing
-  Preparing --> Running
-  Running --> Reviewing
-  Reviewing --> Done
-  Reviewing --> Ready: request revision
-  Running --> Blocked
-  Preparing --> Blocked
-  Blocked --> Ready
-```
-
-## Retry Policies
-
-Configure retries for transient failures:
-
-```yaml
-retry:
-  max_attempts: 3
-  backoff: exponential
-  base_delay: 5s
-```
-
-Retries are useful for failures that are likely to clear without changing the task, such as temporary network failures, unavailable package registries, or flaky checks.
-
-Retries are not a substitute for better instructions. If a run fails because the task is ambiguous, the repository setup is missing, or tests require credentials that are not available, update the task, workspace environment, or project configuration before retrying.
-
-For graph-backed work, retries should target the smallest failed unit:
-
-- retry a worker when one slice failed
-- retry the verifier when checks failed after reducer output
-- retry environment setup when dependency installation or service startup failed
-- avoid rerunning successful workers unless their inputs changed
-
-## Validation Gates
-
-Validation gates define what must pass before a candidate can be selected or moved into a pull request. Gates can be strict for production repositories and lighter for exploratory work. Environment gates can also require that services started correctly or that a snapshot was produced.
-
-Example gates:
-
-```yaml
-validation:
-  required:
-    - pnpm types:check
-    - pnpm lint
-    - pnpm test
-  optional:
-    - pnpm e2e
-```
-
-For Rust services, a repository might use:
-
-```yaml
-validation:
-  required:
-    - cargo fmt --check
-    - cargo clippy --workspace --all-targets -- -D warnings
-    - cargo test --workspace
-```
-
-Make required gates match the risk of the repository. A documentation-only repository may not need the same gates as a production API.
-
-## Parallel Work
-
-Independent tasks or graph workers can run at the same time. This is useful when a product change has separate surfaces such as API, CLI, frontend, tests, and docs.
-
-Parallel work is a good fit when:
-
-- tasks touch separate files or packages
-- each task has its own validation path
-- one task does not require decisions from another
-- reviewers can evaluate each candidate independently
-- reducer conflicts are unlikely or easy to resolve
-
-Parallel work is a poor fit when several workers modify the same interfaces at the same time. In that case, create a contract task first, then let dependent workers build against that decision.
-
-## Example Product Workflow
-
-The following workflow splits a feature into reviewable pieces:
-
-```yaml
-tasks:
-  - id: workspace-billing
-    title: Billing workspace
-    repos:
-      - acme/api
-      - acme/web
-  - id: task-api-contract
-    title: Define task pagination response
-  - id: task-api-implementation
-    title: Implement paginated task listing
-    depends_on:
-      - task-api-contract
-  - id: task-cli-output
-    title: Add paginated CLI output
-    depends_on:
-      - task-api-contract
-  - id: task-docs
-    title: Document task pagination
-    depends_on:
-      - task-api-implementation
-      - task-cli-output
-```
-
-This keeps the workspace and contract decision visible, allows API and CLI work to proceed after the contract is selected, and leaves documentation until the behavior is stable.
-
-## Keeping Workflows Reviewable
-
-The most effective workflows make progress visible without creating large, hard-to-review changes.
-
-Use these guidelines:
-
-- keep tasks focused on one outcome
-- keep the workspace tied to the repositories needed for that outcome
-- add dependencies only where order matters
-- require validation that matches the repository
-- make environment setup and snapshots visible
-- retry transient failures, not unclear tasks
-- write short review notes when selecting or rejecting a candidate
-- split risky changes before they become difficult to review
+- keep one outcome per thread
+- use follow-ups rather than rewriting history
+- split independent work deliberately
+- answer approval and question cards explicitly
+- write project instructions for repeatable setup
+- use schedules only for narrow recurring outcomes
+- archive settled work so active threads remain visible
+- publish through normal repository review controls

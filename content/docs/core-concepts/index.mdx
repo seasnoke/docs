@@ -1,116 +1,65 @@
 ---
 title: Platform
-description: Understand the product concepts behind SeaSnoke workflows.
+description: Understand environments, projects, and threads in Seasnoke.
 icon: Cpu
 ---
 
-## Task-Based Development
+Seasnoke organizes agent work around **environments**, **projects**, and **threads**. This model is consistent across the native desktop app, Android, the web client, remote hosts, and cloud environments.
 
-SeaSnoke organizes AI coding work around DevBox workspaces. A workspace captures the requested change, links it to the right project repositories, records agent threads and graph runs, and keeps environment state, validation results, logs, diffs, and review decisions attached to the work.
+## Environments
 
-A task still describes the requested outcome. The workspace is where that task is executed and reviewed. Good tasks are specific enough for an agent to act on, but small enough that a human can review the result without losing context.
+An environment is somewhere threads can run. Seasnoke can use several environments at once:
 
-Typical tasks include:
+- **This machine** — the in-process host inside the desktop app.
+- **A remote host** — another machine running `seasnoke serve`, paired explicitly or trusted through Zalthar.
+- **Seasnoke Cloud** — an optional cloud account with cloud workspaces and organization features.
 
-- adding an API endpoint
-- fixing a regression
-- writing or updating tests
-- migrating a component
-- improving documentation
-- applying a narrow refactor
+Every environment keeps its own connection state, projects, threads, caches, and reconnect behavior. If one host is offline, the others remain usable.
 
-SeaSnoke keeps the workspace as the durable work surface. Runs, agent threads, graph nodes, candidates, logs, checks, comments, and review decisions all attach back to the workspace so the team can understand what happened and why.
+## Projects
+
+A project is a folder or repository inside an environment. On a host it can be added from an existing folder, cloned from a git URL, or created as a new empty repository. Project settings can define instructions, environment variables, default agent behavior, actions, memory, schedules, and MCP servers.
+
+For git repositories, threads can use branch and worktree controls. Non-repository folders can still be projects, but they do not expose git-specific behavior.
+
+## Threads
+
+A thread is the unit of work. It contains the initial prompt, follow-ups, streamed answers, work log, tool output, changed files, approvals, questions, and review actions. Threads appear in the sidebar beneath their project and environment.
 
 ```mermaid
 flowchart LR
-  A[Task] --> B[DevBox Workspace]
-  B --> C[Environment]
-  B --> D[Agent Threads]
-  D --> E[Candidate change]
-  E --> F[Checks]
-  E --> G[Review]
-  G --> H[PR handoff]
+  A[Environment] --> B[Project]
+  B --> C[Thread]
+  C --> D[Runs and follow-ups]
+  D --> E[Changed files]
+  D --> F[Approvals and questions]
+  D --> G[Review and publish]
 ```
 
-## DevBox Workspaces, Runs, and Candidates
+A run is one turn inside the thread. Follow-up messages continue the same thread rather than creating disconnected jobs.
 
-A DevBox workspace is one cloud execution context for a task. It contains one or more repository checkouts, a Docker or MicroVM-backed runtime, environment setup state, logs, agent messages, graph state, and review artifacts.
+## Local and cloud workspaces
 
-A run is one attempt inside that workspace. A task can have one run or several runs, depending on how your team wants to compare approaches.
+Both local hosts and cloud environments expose the same workspace-style surfaces where capable: terminal, files, search, diffs, previews, git controls, pull requests, subagents, and composer context. A host runs them against the project folder or a git worktree. A cloud environment runs them in the cloud workspace attached to the thread.
 
-Each run produces a candidate change. A candidate is the proposed code, tests, docs, and notes from that run. SeaSnoke treats candidates as reviewable artifacts rather than automatic commits to the main branch.
+Cloud environments additionally expose organization, billing, GitHub inbox, cloud project, usage, and DevBox lifecycle surfaces. Hosts do not implement those cloud-only APIs, and the app hides or disables them per environment.
 
-This makes it possible to:
+## Review model
 
-- compare multiple solutions for the same task
-- discard a candidate without losing history
-- rerun with clearer instructions
-- keep validation output attached to the exact code it tested
-- select the most appropriate result before opening or updating a pull request
+Agent output is a candidate for review, not an automatic commit to the target branch. The thread preserves the evidence needed to evaluate that candidate:
 
-## Environment Context
+- what the user asked
+- what the agent read and edited
+- which commands ran
+- what the agent claimed changed
+- which files actually changed
+- whether approvals or questions interrupted the work
+- what validation output exists
 
-SeaSnoke workspaces are designed to recreate the environment needed for the code to run. Agents should not only edit files; they should be able to install dependencies, start services, run checks, discover ports, and leave behind enough evidence for a reviewer to understand whether the result actually works.
+Reviewers can follow up in the thread, rewind or retry, inspect diffs, use the terminal or files themselves, and only then commit, push, or open a pull request.
 
-Environment context can include:
+## Splitting work
 
-- detected languages and package managers
-- setup commands and dependency installation
-- service dependencies such as Postgres or Redis
-- environment variables and secret requirements
-- preview ports and local app URLs
-- snapshots that can be reused for later runs
+A small task usually belongs in one thread. Split work when independent parts can be reviewed independently or when an agent explicitly delegates a self-contained child task. Forks and delegated child threads keep lineage visible without hiding the relationship to the original conversation.
 
-This is the main difference between a local git worktree model and SeaSnoke's DevBox model. SeaSnoke is responsible for the execution environment as well as the code diff.
-
-## Repository Context
-
-SeaSnoke works best when the repository already has clear project conventions. Agents use the task instructions, repository files, existing tests, and project guidance to produce a candidate that fits the codebase.
-
-Useful repository guidance includes:
-
-- how to install dependencies
-- how to run tests and lint checks
-- where API, frontend, worker, and docs code live
-- naming conventions for branches and commits
-- review requirements for risky areas
-- project-specific instructions in files such as `AGENTS.md`
-
-The goal is not to replace engineering judgment. The goal is to make generated work easier to request, inspect, validate, and merge.
-
-## Candidate Review
-
-SeaSnoke can produce more than one candidate for a task. Reviewers compare the resulting diffs, tests, and notes before deciding what should move forward.
-
-Reviewers usually look at:
-
-- whether the candidate solves the requested task
-- whether the diff is appropriately scoped
-- whether tests cover the behavior being changed
-- whether generated code follows local patterns
-- whether there are migrations, configuration changes, or deployment steps
-- whether any follow-up work should be tracked separately
-
-SeaSnoke keeps this review step explicit. A passing check is useful, but it is not the same as a product or engineering approval.
-
-## Validated Merge
-
-Generated changes are not merged directly. They go through the checks you configure, then a human review step, before they become part of the target branch.
-
-A typical path looks like this:
-
-1. Create a task with the requested outcome.
-2. Start one or more runs.
-3. Inspect the candidates in the Review Graph.
-4. Review diffs, tests, logs, and notes.
-5. Select the candidate that should move forward.
-6. Open or update the pull request.
-7. Merge after repository checks and human review pass.
-
-## When to Split Work
-
-Split a task when the requested change has multiple review surfaces. For example, "add billing" is usually too broad, while "add billing plan model", "add checkout endpoint", and "add account billing UI" are easier to validate independently.
-
-Keep a task together when the files must change as one unit to stay meaningful. For example, an API response type and its serializer test usually belong in the same task.
-
-Good task boundaries reduce review time and make failed runs easier to diagnose.
+Good thread boundaries are outcome-oriented: one bug fix, one narrow feature slice, one migration, or one documentation update. Broad prompts such as "improve the app" are harder for both agents and reviewers.

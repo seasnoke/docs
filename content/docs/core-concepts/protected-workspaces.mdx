@@ -1,127 +1,65 @@
 ---
 title: Protected Workspaces
-description: How SeaSnoke keeps generated work separated from production.
+description: How Seasnoke separates agent work, credentials, devices, and repository publishing.
 icon: Shield
 ---
 
-## Separation
+Seasnoke treats agent output as untrusted until a human reviews it. Protection comes from several layers: the working directory or cloud workspace, permission modes, secret handling, device pairing, and the repository's own branch protection.
 
-SeaSnoke keeps generated work separated from production systems. Agent changes are prepared in controlled workspaces and must pass review before they can be merged.
+## Working-directory isolation
 
-Protected Workspaces are the boundary between generated work and the repository state your team depends on. They let agents prepare candidate changes without treating those changes as trusted until review and validation have happened.
+On a local host, a thread can run directly in the project folder or in a git worktree created for that thread. Worktree threads get their own branch and directory under the host's data directory, which keeps parallel or experimental work separate from the main checkout.
 
-This separation protects the normal development flow:
+Cloud environments run work inside cloud workspaces rather than on the user's machine. In both models, generated changes remain candidates until the user reviews and publishes them.
 
-- generated changes start outside the target branch
-- checks run against the candidate, not against production
-- reviewers inspect the diff before merge
-- repository permissions still decide what can land
-- failed or rejected candidates can be discarded without polluting history
+## Permission modes and approvals
 
-```mermaid
-flowchart LR
-  A[Repository] --> B[Protected Workspace]
-  B --> C[Candidate Diff]
-  C --> D[Validation]
-  D --> E[Human Review]
-  E --> F[Pull Request]
-```
+Permission modes decide how much an agent may do without asking. Actions outside the selected mode produce approval cards in the thread. The approval decision is visible in the timeline, so reviewers can see where the agent needed human permission.
 
-## What Workspaces Contain
+Use a stricter mode when working in production-like repositories, unfamiliar projects, or directories containing sensitive configuration. Use broader modes only when the workspace and repository guidance are well understood.
 
-A workspace contains the repository checkout, task context, generated changes, and validation output for a run. It is the place where candidate work is prepared and tested.
+## Secrets
 
-Reviewers do not need to understand the workspace implementation. The important product behavior is that work is isolated until the team chooses to move it forward.
+Agents can request secrets through a masked secret-request card instead of asking users to paste credentials into the visible transcript. Hosts store accepted values in the operating-system keychain when available, with an encrypted file fallback in the host data directory. Secret values are not returned by project configuration APIs.
 
-Workspace output usually includes:
+Good practice still applies:
 
-- changed files
-- command logs
-- test results
-- generated notes
-- candidate metadata
-- links back to the task and run
+- grant only the access needed for the task
+- prefer test or staging credentials for validation
+- avoid production deploy credentials in ordinary coding threads
+- rotate credentials that were accidentally pasted into a transcript
+- review project MCP server environment and header references
 
-## Access Controls
+## Device and host trust
 
-Use repository permissions, workspace settings, and CI checks to decide what agents can access and what must be reviewed by a human.
+Loopback-only hosts are trusted because they are only reachable from the same machine. Remote access changes that trust boundary. Seasnoke therefore requires credentials when a host listens beyond loopback.
 
-```yaml
-repositories:
-  default_branch: main
-  require_review: true
-checks:
-  test: required
-  lint: required
-  security: optional
-```
+Pairing uses short-lived one-time codes and creates named, revocable device tokens. The host stores token hashes, not plaintext device tokens. Revoking a device rejects later API use and closes live connections authenticated as that device.
 
-Access rules should be stricter for repositories that contain production code, deployment configuration, customer data paths, or security-sensitive logic.
+The built-in LAN listener is plaintext HTTP for trusted networks. Do not expose it directly to the internet; use Tailscale, an HTTPS reverse proxy, or SSH forwarding for remote access.
 
-Common controls include:
+## Repository protection
 
-- limiting which repositories can be used
-- requiring human review before merge
-- requiring repository checks before selection
-- restricting secret access during generated runs
-- preventing direct writes to protected branches
-- recording logs and decisions for later audit
-
-## Secrets and Configuration
-
-Agents should receive only the configuration needed to complete the task. If a task can be validated with local tests, it should not need production credentials. If integration credentials are required, they should be scoped, rotated, and separated from production access.
-
-Recommended defaults:
-
-- prefer read-only credentials where possible
-- use test or staging services for validation
-- avoid exposing deployment credentials to routine coding tasks
-- keep secret names descriptive but not embedded in docs or task text
-- review tasks that request new secrets or broader access
-
-## Branch Protection
-
-Protected Workspaces work alongside normal branch protection. SeaSnoke should not be the only control protecting important branches.
-
-Use repository settings to enforce:
+Seasnoke does not replace repository controls. Continue to enforce:
 
 - required status checks
-- required pull request review
-- signed commits if your organization requires them
-- code owner review for sensitive paths
-- restrictions on who can push to protected branches
+- required pull-request review
+- code-owner review where appropriate
+- signed commits if required by the organization
+- restrictions on direct pushes to protected branches
 
-SeaSnoke then adds a clearer task and candidate review flow on top of those repository rules.
+Publishing from a thread should open or update a pull request and let the normal repository controls decide whether the change can merge.
 
-## Audit Trail
+## Audit trail
 
-A useful workspace leaves a trail that answers basic review questions:
+A useful thread answers these review questions:
 
-- who created the task
-- which repository and branch were targeted
-- which run produced the candidate
-- what files changed
-- which checks ran
-- who selected or rejected the candidate
-- which pull request received the change
+- who asked for the work
+- which environment, project, and branch were used
+- what prompt and follow-ups guided the agent
+- which commands and file edits occurred
+- which approvals or secret requests were answered
+- what validation ran
+- which pull request received the result
 
-This audit trail helps teams understand both successful changes and rejected attempts.
-
-## Safe Defaults
-
-For most teams, a good starting policy is:
-
-```yaml
-workspace_policy:
-  require_review: true
-  allow_protected_branch_writes: false
-  secrets:
-    default_access: none
-    allow_staging: true
-  checks:
-    typecheck: required
-    lint: required
-    tests: required
-```
-
-Adjust the policy by repository. A docs repository may allow simpler validation. A production service should require stronger checks and tighter access.
+Keeping that evidence attached to the thread makes both accepted and rejected attempts understandable later.

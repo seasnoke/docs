@@ -1,94 +1,67 @@
 ---
 title: DevBox Workspaces
-description: The cloud workspace model behind SeaSnoke agent runs.
+description: How cloud DevBoxes and local host workspaces expose the same thread tools.
 icon: Boxes
 ---
 
-## The Core Mental Model
+DevBox originally described Seasnoke's cloud workspace surface. The current app uses the same workspace-style tools in two places: inside a cloud DevBox environment and against a local host's project folder or git worktree.
 
-SeaSnoke is organized around DevBox workspaces. A DevBox workspace is the durable place where an agent works on a project: it has repository checkouts, runtime state, environment setup, logs, agent messages, diffs, checks, and pull request handoff.
+## The shared workspace surface
 
-If a local agent tool gives each agent a git worktree, SeaSnoke gives each agent a cloud DevBox. The useful mapping is:
+For a capable environment, a thread can expose:
 
-| Local agent workspace | SeaSnoke |
-| --- | --- |
-| Git worktree | DevBox workspace checkout |
-| Terminal tab | Console log or future live shell |
-| Agent chat | Workspace thread |
-| Branch diff | Review artifact |
-| Local setup | Recreated environment |
-| Local machine state | Docker or MicroVM-backed runtime |
-| Manual merge | Verified pull request handoff |
+- integrated terminal sessions
+- file tree, file viewing and editing
+- content search and go-to-file
+- git status and diffs
+- branch and worktree controls
+- dev-server ports and previews
+- pull-request details, review, merge, and close actions
+- commit, push, and pull-request publishing
+- subagents and delegated children
 
-SeaSnoke does not require users to care whether the runtime is Docker or MicroVM for normal V1 usage. The backend selects the configured runtime path, and the workspace UI keeps the user focused on the work: what the agent is doing, what changed, what passed, and what needs review.
+The app asks the environment which capabilities it serves. Unsupported surfaces are hidden or marked unavailable instead of failing unpredictably.
 
-## Project, Repository, Workspace
+## Local host workspaces
 
-SeaSnoke separates three levels:
+On a `seasnoke` host, workspace endpoints operate on the thread's local working directory. That is either the project folder itself or a git worktree created for the thread.
 
-- **Project:** the product or system being worked on.
-- **Repository:** one codebase connected to the project.
-- **Workspace:** one active DevBox session where agents perform work across one or more project repositories.
+Host workspaces are useful when you want the agent close to your real development checkout while still keeping terminal, files, diffs, previews, and pull-request actions inside the app. Turn checkpoints use hidden git refs when the project is a repository, enabling per-turn diffs and file-restoring rewinds.
 
-A project can contain multiple repositories. A workspace can attach the repositories needed for a task, recreate their environment, and keep all agent output tied to one review surface.
+A local host is not automatically a cloud workspace. It does not provide cloud organization, billing, blueprint, snapshot, or DevBox lifecycle APIs.
 
-```mermaid
-flowchart TD
-  A[Project] --> B[Repository A]
-  A --> C[Repository B]
-  A --> D[DevBox Workspace]
-  B --> D
-  C --> D
-  D --> E[Agent Threads]
-  E --> F[Diffs and Checks]
-  F --> G[Pull Request]
-```
+## Cloud DevBox workspaces
 
-## What a Workspace Contains
+In a cloud environment, the workspace runs in cloud infrastructure attached to the thread. Cloud-only surfaces can include environment setup, blueprints, snapshots, DevBox lifecycle actions, organization configuration, usage, and cloud-managed previews.
 
-A DevBox workspace should make the state of agent work inspectable without switching tools.
+Use a cloud DevBox when you want the execution environment separated from your own machine or managed by the cloud project. Use a local host when the work needs direct access to a local checkout, tools, hardware, or network.
 
-Common workspace sections include:
+## Ports and previews
 
-- **Overview:** task goal, project, repositories, branch, current status, and active agent.
-- **Threads:** planner, worker, reducer, verifier, and user conversation history.
-- **Graph:** dependencies between agent roles and retry state.
-- **Environment:** detected stack, services, ports, setup commands, snapshot, and runtime backend.
-- **Console:** raw output, streamed logs, and setup or verification errors.
-- **Source Control:** changed files, inline diff, verifier notes, checks, and pull request actions.
+A workspace can detect listening servers and opened ports. The preview surface proxies a port into the app, with reload, external-open, and device-frame controls where supported.
 
-The workspace is the product surface. Runs, tasks, graph nodes, logs, and diffs are implementation details that hang off the workspace.
+Preview ticket URLs are path-authenticated with an unguessable, expiring ticket. That allows embedded previews to load without putting a bearer token into an iframe URL.
 
-## Environment Rebuild and Snapshot
+## Pull requests and publishing
 
-SeaSnoke workspaces should be able to recreate the environment needed for the code to run. That includes installing dependencies, starting services, applying setup commands, and discovering ports.
+The publishing surface can commit selected changes, push them, and create or update a pull request through the environment's integration. On a host this uses the signed-in `gh` CLI; cloud environments use their cloud GitHub integration.
 
-When setup succeeds, SeaSnoke can snapshot the environment so later runs do not start from zero. Snapshots make repeated agent work faster and more reliable because the platform can reuse a known-good base rather than repeatedly rediscovering the same project setup.
+A thread can show linked pull requests, checks, reviews, comments, file diffs, and merge or close actions where the environment supports them.
 
-Environment state should be visible:
+## Choosing the right workspace
 
-- **Creating:** dependencies and services are being installed or started.
-- **Ready:** the workspace can run agent tasks and checks.
-- **Failed:** setup failed and needs logs or configuration changes.
-- **Snapshotted:** a reusable environment image is available.
-- **Stale:** repository or configuration changes mean the snapshot should be rebuilt.
+Choose a local host when:
 
-## Runtime Backends
+- the project already exists on that machine
+- the agent needs local tools or credentials explicitly available there
+- you want to inspect or edit the same checkout yourself
+- network or hardware access is local
 
-SeaSnoke supports more than one execution backend. Docker is useful as the V1 deployment fallback because it gets users into live workspaces quickly. MicroVMs remain the stronger isolation target when the host supports them.
+Choose a cloud workspace when:
 
-The UI should not present Docker and MicroVMs as equivalent security models. For normal users, the workspace should simply show whether the DevBox is ready. For operators and administrators, runtime details can appear in diagnostics, environment panels, and deployment notes.
+- the environment should be reproducible or managed centrally
+- the work should not run on your machine
+- the team needs cloud project, organization, or DevBox lifecycle features
+- the cloud integration owns the repository connection
 
-## How This Changes Review
-
-Review is not just "look at a generated patch." Review happens inside the workspace, with the surrounding evidence attached:
-
-- the task prompt and follow-up messages
-- the agent thread that produced the change
-- setup and validation logs
-- changed files and diff comments
-- failed worker retries
-- reducer and verifier decisions
-- pull request state
-
-This makes a workspace closer to a complete engineering handoff than a temporary code generation session.
+Either way, review remains attached to the thread rather than scattered across separate terminal, editor, browser, and git tools.
