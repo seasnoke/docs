@@ -1,0 +1,59 @@
+---
+title: Thread Management
+description: Use the thread header, rename, shelves, snooze and settle advancement, usage-limit recovery, and timeline paging.
+icon: ListTodo
+---
+
+A thread remains useful after the first answer: it has a title, shelf state, branch and pull-request context, workspace actions, and a paginated timeline. Most management actions are available from the header without leaving the conversation.
+
+## Header and menu
+
+The header shows the project, a running indicator, and the thread title. Branch, pull-request, and **Changes** chips open the corresponding workspace surfaces when that information exists.
+
+The **⋯** menu groups actions into sections:
+
+- **Shelves** — Pin, Settle, Auto-settle, and Snooze.
+- **Editing** — New thread on branch, Rename, Regenerate title, and Mark unread.
+- **Actions** — Fork thread, Copy/Move to another environment, Run on several models, Restart agent session, and Use project MCP servers.
+- **Inspect** — Copy the branch, path, thread id, or link; open the parent thread; open Workspace; Find in thread; Expand/Collapse all; Details; Refresh.
+- **Danger** — Archive/Restore and Delete.
+
+Unavailable capabilities are disabled rather than hidden, so the menu remains stable across hosts and cloud environments.
+
+## Rename a thread
+
+There are two rename paths:
+
+1. Double-click the title in the header, edit it inline, and press **Enter**. **Escape** cancels.
+2. Choose **Rename…** in the header menu and save the modal.
+
+![Renaming a thread inline from its header](/media/t3p-inline-rename.png)
+
+**Regenerate title** asks the environment to derive a fresh title from the thread. A manual rename is treated as user intent and is not overwritten by later automatic titles.
+
+## Snooze, settle, and advance
+
+Threads are organized into Pinned, Working, Snoozed, Settled, and Archived shelves. From the header menu, snooze presets are **1 hour**, **3 hours**, **Until tomorrow**, **Next week**, or a custom number of hours. Settling marks the work as parked without deleting it; unsnoozing or unsettling brings it back to Working.
+
+When the **Settle & Advance** preference is enabled, parking the currently open single thread opens the next visible active thread. If there is no other thread to advance to, Seasnoke returns Home. Bulk sidebar actions do not move your current selection unexpectedly.
+
+A snoozed thread wakes when its time passes. The woke marker remains until you open or dismiss it, so a thread that became relevant again is still visible.
+
+## Recovering from a usage limit
+
+When a provider refuses a turn because a usage window is exhausted and reports a reset time, the thread shows a recovery banner.
+
+![The usage-limit recovery banner with resume and snooze actions](/media/t3p-usage-limit-recovery.png)
+
+The banner offers two different recovery strategies:
+
+- **Resume at reset** keeps the thread visible and retries the failed run after the provider's reset time. This timer is session-local; pressing **Cancel auto-resume** stops it.
+- **Snooze until reset** parks the thread until the same reset time. Once snoozed, the action changes to **Wake now**.
+
+If the provider did not report a reset time, Seasnoke says so instead of guessing.
+
+## Load earlier messages
+
+Long timelines are paginated. When older messages exist, the top of the timeline shows **Load earlier messages**. Each press prepends another page and deduplicates messages already loaded, so live updates and older history do not duplicate rows.
+
+Use the thread find bar or minimap for navigation within the loaded portion; load earlier pages when the evidence you need predates the initial window.

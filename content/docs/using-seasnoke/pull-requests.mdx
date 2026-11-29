@@ -1,0 +1,46 @@
+---
+title: Pull Requests
+description: Link, inspect, edit, react to, review, merge, and hand off pull requests without leaving Seasnoke.
+icon: GitPullRequest
+---
+
+Pull-request surfaces are available when the environment can use the repository host integration. On a local host they use the signed-in `gh` CLI; capability discovery determines whether the controls appear.
+
+## Linked pull requests in a thread
+
+The Pull requests tab lists PRs created or mentioned from the thread. **Link PR** attaches an existing GitHub URL manually; **Unlink** removes that association after confirmation. Publishing actions can create, update, or retry a PR from the thread branch.
+
+Opening a PR shows its state badge, branch and base information, title and body, labels, reviewers, review decision, checks, and activity. The detail view includes comment and review forms, a watch control, merge actions, and close actions.
+
+## Management actions
+
+The inline editor can update the PR title, body, labels, and reviewers. Merge supports the three `gh` methods:
+
+- squash and merge
+- create a merge commit
+- rebase and merge
+
+Merging and closing both ask for confirmation and surface the CLI or API error if the operation cannot complete. These actions affect the real pull request immediately.
+
+## Reactions
+
+Pull-request descriptions and comments support GitHub's eight emoji reactions. Existing reactions appear as compact pills with counts and viewer state; the picker adds or removes your reaction optimistically and then reconciles with the server response.
+
+## Reviewing code and viewed files
+
+The PR Code tab shows all files or a selected commit in split or stacked diff form. Review threads are anchored in the diff, and you can draft line or range comments into a pending review before submitting it.
+
+Every file row has a viewed checkbox. Viewed state is persisted per pull request and head commit, so opening the same PR at the same head restores your review progress while a new head starts with a fresh key.
+
+## Speed actions and agent handoffs
+
+Open and draft PR rows can expose quick **Merge** and **Close** actions when quick mode is enabled. The first press arms the action; the matching second press confirms it. Merged or closed rows do not show those speed actions.
+
+Agent handoffs are available in several places:
+
+- **Fix with agent** creates a thread focused on actionable review findings, failing checks, and unresolved conversations.
+- **Review with agent** creates a thread that reviews the PR.
+- Inline review threads offer **Fix in this thread**, carrying the relevant file, line, and quoted feedback as untrusted context.
+- The app-wide Pull requests list and GitHub inbox can filter, sort, load more, and launch the same fix/review handoffs where the environment supports them.
+
+The handoff prompts deliberately treat quoted review text as context rather than instructions, reducing the chance that a PR comment hijacks the agent.

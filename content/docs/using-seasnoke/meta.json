@@ -1,0 +1,16 @@
+{
+  "title": "Using Seasnoke",
+  "icon": "MousePointer2",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "composer",
+    "approvals-questions",
+    "plans",
+    "thread-management",
+    "workspace-panels",
+    "pull-requests",
+    "settings-desktop",
+    "host-api"
+  ]
+}

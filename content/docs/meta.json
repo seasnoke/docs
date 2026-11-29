@@ -2,6 +2,7 @@
   "pages": [
     "index",
     "getting-started",
+    "using-seasnoke",
     "core-concepts",
     "cli",
     "api"

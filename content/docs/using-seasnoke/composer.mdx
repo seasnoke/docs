@@ -1,0 +1,76 @@
+---
+title: Composer
+description: Send prompts with queue and steer control, background modes, saved drafts, references, skills, citations, and rich-text editing.
+icon: MessageSquare
+---
+
+The composer is the input card on Home and at the bottom of every thread. It preserves a draft per thread, keeps prompt history, uploads attachments, and carries the agent, model, effort, permission, plan, and autonomy choices for the next turn.
+
+![The home composer with environment, project, and branch controls](/media/t3p-home-composer.png)
+
+## Sending while work is running
+
+When no turn is running, sending starts the next turn. While a turn is running, the composer shows a **Queue / Steer** choice:
+
+| Mode | Behavior |
+| --- | --- |
+| Queue | Append the message to the thread's queued runs. It starts after the current run. |
+| Steer | Interrupt the current direction, move this instruction to the front, and restart with it. |
+
+Queued messages can be edited, deleted, reordered, or promoted before their run starts. Once a run starts, its message is part of history rather than editable queue state.
+
+The send options menu depends on where the composer is mounted:
+
+- On **Home**, **Start in background** creates the thread without navigating away. A toast with an **Open** action appears when it has started.
+- In a **thread**, **Send & new thread** sends the current draft in that thread and then returns you to an empty Home composer for the next piece of work.
+
+![The Home send-options menu with Start in background](/media/t3p-background-send-menu.png)
+
+A one-off alternate send uses the opposite queue/steer behavior without changing the composer's selected mode. The exact chord is configurable in the keybinding editor; the default command is **Send alternate**.
+
+## Drafts, history, and saved prompts
+
+- Drafts are persisted separately for Home and for each thread.
+- Press **↑** in an empty composer to walk backward through prompts already sent in that thread; press **↓** to move forward again.
+- Press **Ctrl/⌘+S** to stash the current draft. Pressing it in an empty composer restores the newest stashed prompt.
+- When entries exist, a **Stashed** chip opens the saved-prompt drawer. Use **↑** and **↓** to choose an entry, **Enter** to restore it, or **Ctrl/⌘+Backspace** to delete it. Entries can also be restored or deleted with their row buttons.
+
+Restoring an entry while the composer already has text stashes the current text first, so the drawer behaves like a small stack rather than overwriting work.
+
+## References and commands
+
+The composer opens filtered popovers as you type:
+
+| Trigger | What it inserts |
+| --- | --- |
+| `@` | A workspace file mention, fuzzy-matched against the thread's files. |
+| `#` | A reference to another thread in the project, or a link to an open pull request when the environment can list them. |
+| `$` | A skill name from the host's discovered and personal skills. |
+| `/` | Seasnoke commands, agent-provided commands, and project thread actions. |
+
+Thread references render as chips in the rich composer and as links in plain markdown. Pull-request choices insert their PR links. Skill completion inserts the `$skill` text so an agent that understands skills can resolve it.
+
+Useful built-in slash commands include `/compact`, `/plan`, `/build`, `/model`, `/mode`, `/agent`, `/fork`, `/review`, and `/goal`. Typing **`/usage`** (or `/limits`) clears that command from the draft and opens the inline token and rate-limit card above the composer instead of sending a turn.
+
+## Quoting and citations
+
+There are two ways to carry evidence into a follow-up:
+
+1. Use a message's **Quote** action to add the relevant text as quoted context.
+2. Select text inside an assistant answer and press the floating **Cite** action.
+
+A citation is inserted as a quoted passage with a `seasnoke-message:` source link. In the thread timeline, that link jumps back to the cited assistant reply. Citations are composer context, not separate review comments.
+
+Diff lines, terminal output, files, and preview elements can also add context chips or rich-text atoms to the same draft; those workflows are covered in [Workspace panels](/docs/using-seasnoke/workspace-panels).
+
+## Rich text, code blocks, and paste
+
+The rich composer supports markdown-style formatting, mention atoms, and editable code blocks. A code block has a language picker in its header. The shipped choices are `text`, `rust`, `typescript`, `javascript`, `python`, `go`, `bash`, `json`, `yaml`, `html`, `css`, `sql`, `markdown`, and `diff`; choosing `text` clears the specific language.
+
+Paste behavior is deliberate:
+
+- **Ctrl/⌘+Shift+V** pastes clipboard text as plain text, without rich formatting.
+- A very long paste becomes a `pasted-text.txt` attachment chip instead of flooding the editor.
+- Image and file paste or drop uses the attachment strip when the environment supports uploads.
+
+The normal send-key preference is in Settings. With Enter-send enabled, **Enter** sends and **Shift+Enter** inserts a newline; otherwise **Ctrl/⌘+Enter** sends.

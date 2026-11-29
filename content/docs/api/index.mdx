@@ -37,3 +37,7 @@ Thread streams use Server-Sent Events. Clients that cannot set headers, such as 
 Cloud and host implementations share the same wire shapes for projects, threads, messages, runs, workspace files, diffs, terminals, previews, and pull requests. Host-only routes live under `/api/host/*`; cloud-only organization and account surfaces are not served by a host.
 
 Responses are leniently decoded: clients should ignore unknown fields. IDs are UUIDs and timestamps are RFC 3339 UTC unless a specific endpoint says otherwise.
+
+## Host additions
+
+The local host also exposes workspace git controls, worktree setup state, pull-request management, repository configuration, filesystem browsing, storage cleanup, and GitHub inbox helpers. See [Host API additions](/docs/using-seasnoke/host-api).

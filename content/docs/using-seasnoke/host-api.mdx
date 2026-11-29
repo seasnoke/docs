@@ -1,0 +1,171 @@
+---
+title: Host API Additions
+description: New Seasnoke host routes for workspace git control, worktree setup, pull requests, filesystem browsing, storage, and repository configuration.
+icon: Server
+---
+
+This page extends the [API reference](/docs/api) with additive local-host routes and fields. Paths use `{project}` and `{thread}` for URL-encoded project and thread ids. Unless stated otherwise, responses are JSON and errors use the host's standard status plus error body.
+
+Authentication is unchanged: loopback hosts are trusted, while non-loopback access uses the bearer credential or `?access_token=` where SSE requires it.
+
+## Project creation and filesystem browsing
+
+`POST /api/host/projects` registers a project in one of three mutually exclusive modes:
+
+```json
+{ "path": "/absolute/existing/folder" }
+```
+
+```json
+{ "clone_url": "git@github.com:owner/repo.git", "destination": "/optional/path" }
+```
+
+```json
+{ "init_path": "/absolute/new/folder", "name": "optional-project-name" }
+```
+
+Clones and initialization are asynchronous and stream progress through the host's task/event surface. Registration and clone remain local-host operations; cloud project management is separate.
+
+`GET /api/host/fs/browse?path=/absolute/path` returns a directory browser payload:
+
+```json
+{
+  "path": "/absolute/path",
+  "parent": "/absolute",
+  "entries": [
+    { "path": "/absolute/path/repo", "directory": true, "git_repository": true }
+  ]
+}
+```
+
+Directories sort first. Entries include whether the child itself is a git repository. `path` must be absolute.
+
+## Repository configuration
+
+`GET /api/projects/{project}/repo-config` reads a checked-in `seasnoke.json` from the project root. A missing file is not an error:
+
+```json
+{
+  "exists": true,
+  "scripts": [],
+  "default_thread_env_mode": null,
+  "worktree_submodules": null,
+  "icon_path": null
+}
+```
+
+The `scripts` value preserves the repository's object or array shape. Clients normalize it into project actions rather than requiring one exact authoring format.
+
+## Branch, worktree, pull, and PR-checkout routes
+
+Workspace-scoped git additions include:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/projects/{project}/threads/{thread}/git/branches` | List local branches, marking the current branch. |
+| `POST …/git/branches` | Create a branch, optionally switching to it. |
+| `POST …/git/branches/switch` | Check out an existing local branch. |
+| `GET …/git/worktrees` | List git worktrees for the workspace repository. |
+| `POST …/git/worktrees` | Create a worktree at an absolute path, with optional branch creation, origin start, submodule mode, and path reuse. |
+| `DELETE …/git/worktrees?path=/absolute/path` | Remove a clean worktree; the thread's own active worktree is refused. |
+| `POST …/git/pull` | Pull the workspace branch and surface git stderr on failure. |
+| `POST …/git/checkout-pr` | Check out a GitHub PR given either a number or URL. |
+
+`checkout-pr` accepts a compact body such as:
+
+```json
+{ "reference": "123" }
+```
+
+or a full GitHub pull-request URL. It uses the host environment's GitHub CLI integration and returns the normal git action result.
+
+Branch status responses can include additive upstream `ahead` and `behind` counts. Diff endpoints accept an optional `base_ref` query parameter so clients can compare a branch against an explicit ref rather than only the default base.
+
+## Worktree setup state and control
+
+Hosts that create worktrees expose live setup state:
+
+```text
+GET  /api/projects/{project}/threads/{thread}/worktree-setup
+POST /api/projects/{project}/threads/{thread}/worktree-setup/cancel
+POST /api/projects/{project}/threads/{thread}/worktree-setup/work-locally
+```
+
+The state includes the current stage, script name, timestamps, process state, and a rolling output tail. `cancel` terminates setup while leaving the thread's state explicit. `work-locally` cancels setup, discards the partial worktree arrangement, and rebinds the thread to the project checkout. Older hosts may omit the endpoint; clients should use capability or availability checks.
+
+## Project action lifecycle metadata
+
+Project actions remain backward compatible but may now carry:
+
+```json
+{
+  "name": "web",
+  "command": "pnpm dev",
+  "icon": "globe",
+  "keybinding": "web",
+  "run_on_worktree_create": true,
+  "wait_for_setup": true,
+  "run_on_settle": false,
+  "preview_url": "http://localhost:3000",
+  "auto_open_preview": true
+}
+```
+
+`run_on_worktree_create` executes locally for host worktree threads. `wait_for_setup` delays it until checkout setup finishes, and `run_on_settle` starts it when the thread settles. `preview_url` plus `auto_open_preview` lets clients open the running app after injecting the command into a terminal.
+
+## Pull-request management and reactions
+
+Workspace-scoped additions include:
+
+| Route | Purpose |
+| --- | --- |
+| `POST …/pull-requests/link` | Manually attach a GitHub pull request to a thread. |
+| `DELETE …/pull-requests/link` | Remove the manual or published association. |
+| `PATCH …/pull-request` | Edit title, body, labels, or reviewers. |
+| `POST …/pull-request/reactions` | Add an emoji reaction, or remove it when the body has `"remove": true`. |
+| `POST …/pull-request/merge` | Merge after client confirmation, with `squash`, `merge`, or `rebase`. |
+| `POST …/pull-request/close` | Close the pull request after client confirmation. |
+
+The reaction payload uses the host's comment-id vocabulary: `"pr"` for the description, `comment:<id>` for issue comments, and `review-comment:<id>` for review comments. Contents are GitHub reaction names such as `+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, and `eyes`.
+
+## Host-side pull-request lists and inbox
+
+Local hosts can expose the same GitHub-oriented lists used by the app:
+
+```text
+GET  /api/github/pull-requests
+GET  /api/github/inbox
+POST /api/github/inbox/fix
+POST /api/github/inbox/review
+```
+
+The list endpoints aggregate visible projects through the host's `gh` integration. Inbox fix/review launches create agent threads with repository, issue/PR number, and runtime metadata. They are conveniences over normal thread creation, not a second agent protocol.
+
+## Storage and retention
+
+```text
+GET  /api/host/storage
+PUT  /api/host/storage
+POST /api/host/storage/cleanup
+```
+
+The storage document contains:
+
+```json
+{
+  "worktrees_dir": "/host/data/worktrees",
+  "cleanup_archived_days": 14,
+  "cleanup_inactive_days": 30,
+  "keep_dirty_worktrees": true,
+  "log_retention_days": 30
+}
+```
+
+An empty `worktrees_dir` means the default under the host data directory. `PUT` validates numeric retention values. Cleanup scans only the configured worktree root, removes old inactive clean candidates, preserves dirty checkouts when configured, and reports counts such as removed worktrees and bytes freed.
+
+## Compatibility notes
+
+- Treat every additive field as optional; older hosts and cloud environments may omit it.
+- Use `GET /api/host/info` capabilities where available rather than probing by guessing versions.
+- Git routes run real workspace-changing commands. Confirm destructive or externally visible operations in the client before calling them.
+- Preview ticket URLs remain path-authenticated even when the host API itself requires bearer authentication.
