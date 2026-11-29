@@ -1,38 +1,55 @@
 ---
 title: Introduction
-description: What SeaSnoke is and how AI coding agents fit into your workflow.
+description: What Seasnoke is and how the native app helps you direct coding agents.
 icon: BookOpen
 ---
 
-SeaSnoke is an AI coding platform for giving agents cloud DevBox workspaces, letting them rebuild project environments, and moving only reviewed changes into your repositories.
+Seasnoke is a native app for directing coding agents across your own machines, remote hosts, and optional cloud environments. It gives each piece of work a thread with the prompt, live answer, work log, changed files, approvals, terminal, editor, previews, and pull-request actions in one place.
 
-## What is SeaSnoke?
+## Get the app
 
-SeaSnoke helps teams hand real software work to coding agents without losing review control. You connect repositories, open a DevBox workspace, let agents work in isolated runtime environments, and review the resulting diffs, logs, checks, and pull requests in one place.
+[Download Seasnoke](https://seasnoke.com/download) for macOS, Windows, Linux, or Android, or open [app.seasnoke.com](https://app.seasnoke.com) in a browser. Local use works without an account.
 
-Think of it as a cloud-native agent workbench: projects, repos, DevBox sessions, agent threads, environment snapshots, diffs, checks, and review decisions in one place.
+- [Installation](/docs/getting-started/installation) — platform packages, checksums, updates, and uninstall steps.
+- [Quick start](/docs/getting-started/quickstart) — first launch, first project, first thread.
+- [Start a thread](/docs/getting-started/start-a-thread) — the detailed composer and thread walkthrough.
+- [Connect another machine](/docs/getting-started/connect-another-machine) — pair phones, browsers, desktops, and headless hosts.
 
-## Key Features
+## The product model
 
-- **DevBox Workspaces**: Give each task a durable workspace with repository context, runtime state, logs, and review artifacts.
-- **Reproducible Environments**: Recreate project dependencies and services, then snapshot successful environments for future runs.
-- **Agent Threads and Graphs**: Split large tasks into planner, worker, reducer, and verifier threads when parallel work is useful.
-- **Reviewable Diffs**: Inspect files, console output, checks, summaries, and pull request handoff before anything lands.
-- **Protected Execution**: Run agent work away from production systems using the configured Docker or MicroVM backend.
+Seasnoke is organized around three ideas:
 
-## How It Works
+| Concept | Meaning |
+| --- | --- |
+| Environment | Somewhere threads can run: this machine, a remote `seasnoke` host, or a Seasnoke Cloud account. |
+| Project | A folder or repository inside an environment where agents do the work. |
+| Thread | One ongoing agent conversation and unit of work attached to a project. |
 
 ```mermaid
 flowchart LR
-  A[Connect repositories] --> B[Open DevBox workspace]
-  B --> C[Recreate environment]
-  C --> D[Run agent threads]
-  D --> E[Collect diffs and checks]
-  E --> F[Review and open PR]
+  A[Choose an environment] --> B[Add or choose a project]
+  B --> C[Start a thread]
+  C --> D[Agent reads, edits, and validates]
+  D --> E[Review work log and changed files]
+  E --> F[Follow up or publish]
 ```
 
-1. **Connect Repositories**: Link GitHub repositories to a project so SeaSnoke has the code and review target.
-2. **Open a DevBox Workspace**: SeaSnoke prepares an isolated checkout for the task, including runtime and environment metadata.
-3. **Run Agent Threads**: A single agent can work linearly, or a larger task can split into planner, worker, reducer, and verifier threads.
-4. **Validate the Result**: Tests, linting, setup commands, and verifier feedback attach to the workspace.
-5. **Review and Handoff**: Review the final diff, inspect logs and decisions, then open or update a pull request.
+The app can use multiple environments at the same time. One offline host does not block the others, and every thread belongs to a specific environment and project.
+
+## What the app includes
+
+- **Local-first threads** — run purely on this machine without creating an account.
+- **Multi-environment control** — connect remote hosts and cloud accounts in one sidebar.
+- **Agent and model pickers** — choose the runtime, model, effort, permission mode, and interaction mode appropriate for the task.
+- **Live work logs** — inspect commands, file edits, tool output, reasoning rows, usage, approvals, and questions as the agent works.
+- **Workspace tools** — use the integrated terminal, file browser/editor, diffs, previews, git controls, subagents, and pull-request surfaces.
+- **Device pairing** — connect phones, browsers, and desktops with short-lived pairing codes and revocable device tokens.
+- **Optional cloud environments** — add cloud accounts when you need cloud workspaces, organization features, GitHub integration, usage pages, and other cloud-only surfaces.
+
+## Accounts are optional
+
+The first launch offers **Use without an account** and **Continue with Zalthar**. Local threads work either way. Zalthar is an identity layer for hosts you own; it can let a client connect to those hosts without manually copying pairing tokens. Cloud environments remain optional.
+
+## Review stays explicit
+
+Agents prepare candidate changes; they do not bypass normal engineering review. A thread preserves the evidence needed to evaluate the result, and publishing still goes through the repository's usual branch protection, checks, and pull-request review.

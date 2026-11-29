@@ -1,0 +1,132 @@
+---
+title: Start a Thread
+description: Add a project, choose an agent and model, send the first prompt, and follow the agent's work.
+icon: Zap
+---
+
+A thread is one ongoing agent conversation attached to a project. It keeps the prompt, follow-ups, streamed answers, work log, changed files, approvals, questions, and review actions together.
+
+This page walks through the same first-thread flow shown in the product video.
+
+<video controls playsInline preload="metadata" poster="/media/v6-composer-thread.png" className="w-full rounded-xl border border-fd-border">
+  <source src="/media/seasnoke-e2e.mp4" type="video/mp4" />
+  Your browser does not support embedded video. [Download the walkthrough video](/media/seasnoke-e2e.mp4).
+</video>
+
+## Before you begin
+
+You need:
+
+- Seasnoke [installed](/docs/getting-started/installation) on macOS, Windows, Linux, or Android, or open [app.seasnoke.com](https://app.seasnoke.com).
+- A local folder or git repository to add as a project.
+- An available agent runtime. The local host recognizes Claude, Codex, and opencode; use the app's agent settings to install or sign in when required.
+
+You do not need a Seasnoke account for a purely local thread.
+
+## 1. Choose how to sign in
+
+On first launch, the welcome screen offers two ways forward:
+
+![Welcome to Seasnoke](/media/v6-shell-before-dark-welcome.png)
+
+- **Use without an account** — start local threads immediately on this machine.
+- **Continue with Zalthar** — sign in once so remote hosts owned by your account can trust this client without manually copying a pairing token.
+
+Either choice can use the local machine. Signing in does not move local threads to a cloud environment.
+
+## 2. Add the project folder
+
+Open the **+** menu beside the environment in the sidebar and choose **Add project**. Select the folder in the native folder picker when the platform provides one; otherwise enter the folder path.
+
+The same project menu can also clone a git URL or create a new empty project. For this first walkthrough, choose a small repository whose contents the agent can inspect quickly.
+
+After the folder is added, the project appears below its environment in the sidebar.
+
+## 3. Confirm where the thread will run
+
+The home composer's target strip shows three important choices:
+
+![The empty home composer](/media/v6-composer-home.png)
+
+| Composer control | What it decides |
+| --- | --- |
+| Machine / environment | Which connected environment runs the thread, such as **This machine** or a remote host. |
+| Project | Which folder or repository the agent can work in. |
+| Branch | Which git branch the thread starts from when the project is a repository. |
+
+When a project and branch are selected, the strip reads as **machine · project · branch**:
+
+![Machine, project, and branch selected in the composer](/media/v6-home-after-dark.png)
+
+Use the chips to change any part of the target before sending. A folder that is not a git repository can still be a project, but it does not have repository branch controls.
+
+## 4. Choose the agent and model
+
+Use the composer controls to pick the agent runtime and model. The model picker supports search and favorites; the exact models depend on the agents and subscriptions available on that environment.
+
+If the picker does not offer a usable agent:
+
+1. Open **Settings**.
+2. Check **Agents** and **Agent logins**.
+3. Install the runtime if the app offers an install action.
+4. Complete the sign-in flow for the agent, then return to the composer.
+
+## 5. Send the prompt
+
+Type the request and press **Enter**.
+
+```text
+What does this project do? Suggest one improvement.
+```
+
+![A typed prompt before sending](/media/v6-composer-send.png)
+
+Pressing Enter creates the thread and starts the first turn. Seasnoke generates a useful thread title from the prompt after the turn begins.
+
+## 6. Watch the agent work
+
+The new thread opens immediately. While the turn is active you can watch the live answer and status accumulate:
+
+![A running thread with live progress](/media/v6-thread-running-after-dark.png)
+
+Expand the **Worked for…** group to inspect the detailed work log. Depending on what the agent does, it can show:
+
+- files read or edited
+- shell commands and terminal output
+- tool inputs and results
+- reasoning or plan rows
+- changed-file summaries
+- approval and question cards waiting for you
+
+Answer approval and question cards in place when the agent needs a decision. The composer remains at the bottom of the thread.
+
+## 7. Read the result and follow up
+
+When the turn finishes, the final answer remains in the timeline with the evidence that produced it:
+
+![A completed thread with its work log](/media/v6-thread-after-dark.png)
+
+Ask a follow-up in the same composer and press **Enter**. If no turn is running, the follow-up starts the next turn. If a turn is still running, the default behavior is to queue the message; use **Steer** when you want to interrupt the current direction and move the new instruction to the front.
+
+The thread stays in the sidebar beneath its project, with status and unread indicators. You can rename, pin, archive, search, or revisit it later without losing its timeline.
+
+## Start another thread
+
+Use either shortcut:
+
+- click **+** beside **Threads** in the sidebar
+- press **Ctrl+N**
+
+Both return to the home composer, where you can choose another machine, project, branch, agent, or model before sending.
+
+## Troubleshooting
+
+**The project chip is empty.** Add a folder from the environment's **+** menu first, or choose an existing project from the project chip.
+
+**There is no branch chip.** Confirm the folder is a git repository. Non-repository folders can run threads but do not expose branch controls.
+
+**The agent does not start.** Check the agent's install and login state in Settings, then retry the thread. A missing agent runtime is an environment setup problem, not a problem with the prompt.
+
+**A command needs permission.** Answer the approval card in the thread. Your permission mode controls how often the agent asks.
+
+**The machine should be reachable elsewhere.** See [Connect another machine](/docs/getting-started/connect-another-machine).

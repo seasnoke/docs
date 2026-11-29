@@ -5,6 +5,7 @@
   "pages": [
     "installation",
     "quickstart",
-    "start-a-run"
+    "start-a-thread",
+    "connect-another-machine"
   ]
 }
