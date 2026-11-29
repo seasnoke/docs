@@ -1,0 +1,96 @@
+---
+title: Workspace Panels
+description: Inspect diffs, run git actions, manage worktrees, use terminals and scripts, preview apps, and browse workspace files.
+icon: PanelsTopLeft
+---
+
+The right panel is the thread's workspace. Its tabs include Changes, terminal, files, browser preview, pull requests, agents, and related surfaces. Tabs can be reopened after being closed, maximized, and controlled from the keyboard.
+
+![A thread with the Changes workspace panel open](/media/t3p-workspace-changes.png)
+
+## Changes and diff review
+
+The Changes surface can show:
+
+- **All** changes relevant to the thread
+- **Branch** changes relative to the base
+- **Working** tree changes
+- one **Turn**, including the latest turn, using the turn checkpoint refs
+
+The diff can be split or stacked, with optional whitespace hiding, word wrap, collapse/expand all, and refresh. A **Base ref** field accepts an explicit ref; the **Base** menu offers the default base, `HEAD~1`, and discovered branch names.
+
+Above the diff, the file navigator shows status letters and added/removed counts. It switches between a collapsible folder tree and a flat list. Choosing a file scrolls the diff to it; its context menu can copy the path, open the file, open it in an editor, or reveal it in the file manager when the platform supports those actions.
+
+### Line and range comments
+
+Press a diff line number to comment on one line, or select several gutter lines and use the `+` annotation control for a range. The inline comment box quotes the selected old or new lines, labeled with their file and line range. **Add to composer** turns it into context for the follow-up prompt; it is not posted as a GitHub review comment from this surface.
+
+## Git quick actions and branches
+
+The commit/publish surface chooses one contextual primary action in this order:
+
+1. **Pull** when the upstream is ahead
+2. **Commit** when files are dirty
+3. **Push** when the branch is ahead or has no upstream
+4. **Create pull request** or **Update pull request**
+
+The button row also shows ahead/behind counts and keeps separate Commit, Push, and PR actions available. Committing can include all changed files or a selected subset. A checkout on the repository's default branch asks for confirmation before commit or push. Long-running publish hooks show elapsed time and expandable output.
+
+The branch controls can list, create, and switch branches. Worktree controls can create a worktree at an explicit path, optionally create its branch, start from origin, choose recursive/top-level/no submodule initialization, or reuse an existing worktree path. Clean worktrees can be removed after confirmation; git itself refuses dirty removals.
+
+A **Checkout PR** field accepts a pull-request number or URL and checks that PR out in the thread workspace. The host implements these operations with real git and `gh` commands and returns their errors instead of hiding failure.
+
+## Worktree setup progress
+
+Host worktree threads can run setup before the first turn. While that happens, a card above the timeline shows the current stage — creating the worktree, initializing submodules, or running a named setup script — plus elapsed time.
+
+The card can reveal the rolling output tail and provides:
+
+- **Open terminal** for the workspace
+- **Cancel** while setup is running
+- **Work locally instead** to discard the partial worktree setup and continue in the project folder
+
+Older hosts and environments without the endpoint simply do not render the card.
+
+## Terminal and detected links
+
+The terminal is a real PTY websocket in the thread workspace. Named shell sessions survive panel remounting and replay scrollback. Terminals are grouped; a group can split side by side or stacked with up to four panes. Closing a pane or group asks for confirmation because its shell may still be running.
+
+A pane context menu can copy output, copy detected links, send recent output to the composer, clear the view, split, or close. The toolbar **Links** menu scans recent output after stripping ANSI control sequences. It detects:
+
+- `http://` and `https://` URLs, with actions for the embedded preview or the system browser
+- file paths with optional `:line` and `:column`, opened in the file panel at that position
+
+## Project scripts and seasnoke.json
+
+Project scripts are reusable commands shown in the terminal toolbar and **Actions** menu. The structured editor in project settings stores:
+
+- name and command
+- optional icon and shortcut identifier
+- optional preview URL and auto-open-preview behavior
+- run-on-worktree-create, wait-for-setup, and run-on-settle lifecycle switches
+
+A repository can check in `seasnoke.json` with a `scripts` object or array. Entries may be concise name/command pairs or the same structured object shape. Settings → Project → Actions lists unimported scripts for one-click import, and the terminal Actions menu offers **Import & run** for scripts not already saved. Importing writes them into the project's saved actions only after the scripts are saved or the import-and-run flow persists the updated list.
+
+If a script has `auto_open_preview` and a `preview_url`, running it enqueues the command in the active terminal and opens that URL in the preview browser.
+
+## Preview browser, element picker, and PiP
+
+The Preview surface discovers listening TCP/web servers in the workspace and tracks explicitly opened preview ports. You can open a detected port, stop an open preview, or type a port/URL manually.
+
+The embedded browser includes back and forward history, reload, an editable address bar, live page title and URL synchronization, zoom controls, and an external-browser action. It accepts absolute URLs and host shorthand such as `localhost:3000`; relative input resolves against the current page. Phone and tablet frames use a mobile user agent and fixed device dimensions.
+
+The **Pick element** toggle highlights elements in the page. Clicking one inserts structured composer context containing its page URL, CSS selector, tag, visible text, and bounds. **Escape** cancels picking without inserting anything.
+
+On wide desktop layouts, **Pop out (PiP)** moves the live preview into a floating mini-player and closes the right panel. The mini-player can reload, cycle corners, change size, dock back into the panel, or close.
+
+## Files and search
+
+The Files panel shows the workspace tree with directories, filtering, breadcrumbs, and row actions. Text files open in an editor tab and can be saved; Markdown can switch between source and rendered preview. Preview support includes images, video, audio, CSV/TSV tables, HTML, PDF, and Markdown with interactive task checkboxes. Binary/archive types are offered through their raw download path rather than pretending to be editable text.
+
+Two keyboard-oriented pickers are available:
+
+- **Ctrl/⌘+P** — fuzzy go-to-file over workspace paths
+- **Ctrl/⌘+Shift+F** — content search with case-sensitive, regex, and whole-word options
+
+Search results highlight literal matches and open the file at the matching line. Large result sets are explicitly marked as truncated.

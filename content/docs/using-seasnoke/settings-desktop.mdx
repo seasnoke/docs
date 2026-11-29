@@ -1,0 +1,99 @@
+---
+title: Settings and Desktop
+description: Configure onboarding, editors, desktop behavior, notifications, updates, storage, and keyboard shortcuts.
+icon: Settings
+---
+
+Most preferences sync through the app's preferences document; a few desktop controls also reconcile with the operating system. Availability depends on platform and whether the selected environment is a local host.
+
+## Onboarding
+
+The first-run wizard appears only when there are no projects or threads. It has three steps — **Connect**, **Agents**, and **Add project** — and can be skipped. Completing or skipping it stores a preference so it does not keep reappearing.
+
+![The onboarding wizard on first launch](/media/t3p-onboarding.png)
+
+The Agents step detects installed agent CLIs, reports login state, and can launch their login flow. The Connect step can pair a host or sign in, while the project step adds an existing folder, clones a repository, or creates one where supported.
+
+## Preferred editor
+
+Settings → General includes a preferred-editor picker. **Automatic** tries detected editors in order. Seasnoke recognizes command-line launchers for Cursor, VS Code, VS Code Insiders, VSCodium, Zed, IntelliJ IDEA, WebStorm, RustRover, PyCharm, GoLand, CLion, PhpStorm, and RubyMine.
+
+The same preference is used by **Open in editor** commands and file actions. File actions can pass a one-based line number using each editor's native argument format.
+
+## Quit, login item, and keeping awake
+
+Desktop behavior has three separate controls:
+
+| Setting | Behavior |
+| --- | --- |
+| When quitting | Quit immediately, require a second quit press, or ask only while agents are running. Asking while running is the default. |
+| Launch at login | Adds or removes the operating-system login item. The OS state is authoritative and the row reconciles itself when shown. |
+| Keep awake while agents run | Inhibits system sleep while at least one agent turn is running and releases the inhibitor when work stops. |
+
+The quit confirmation is deliberately scoped: it protects live agent work without making every quit a confirmation dialog.
+
+## Notifications and sound
+
+Settings → Notifications controls OS notifications and whether they play the system sound. A test-notification button exercises the current permission and sound choices.
+
+Notifications are generated from turn transitions: a run finishing or failing, or a thread entering a needs-input state. Pressing a notification opens the thread through the same deep-link mechanism used elsewhere. Notifications are suppressed for the currently visible thread when appropriate, avoiding duplicate noise.
+
+## Updates and release notes
+
+Packaged desktop builds check the update manifest next to the executable. When an update is available, the sidebar shows an update capsule. Its popover displays the published release notes, offers **Check** for a manual check, downloads the update, and then offers **Restart** when installation is ready.
+
+Restarting while agents are running asks first. Development, web, and unpackaged builds treat update checks as a quiet no-op.
+
+Separately, the provider-status popover can compare installed agent CLIs with their latest releases through host metadata and the host's update-check endpoint. Agent CLI updates are reported there; they are not the same mechanism as desktop app self-update.
+
+## Storage cleanup
+
+Settings → Storage is available for host environments. It configures:
+
+- `worktrees_dir` — where host-created worktrees live
+- `cleanup_archived_days` — age before archived worktrees are eligible, defaulting to 14 days
+- `cleanup_inactive_days` — age before inactive worktrees are eligible, defaulting to 30 days
+- `keep_dirty_worktrees` — preserve checkouts with uncommitted changes during cleanup
+- `log_retention_days` — retention for host-side worktree setup logs
+
+**Clean up now** scans the configured worktree root, removes old clean candidates, and reports the number removed and bytes freed. Dirty worktrees are preserved when the preference is enabled.
+
+## Keybindings
+
+Settings → Keybindings lists every registry command grouped by area. It supports search, per-command recording, conflict labels, per-row reset, and **Restore defaults**. During recording:
+
+- press the new chord to bind it
+- **Escape** cancels
+- **Backspace** unbinds the command
+
+A separate switch controls single-key shortcuts. When enabled, letter keys can trigger navigation and panel commands while no editable field has focus.
+
+`mod` means ⌘ on macOS and Ctrl elsewhere. Representative defaults include:
+
+| Action | Default |
+| --- | --- |
+| New thread | `mod+n` |
+| Toggle sidebar | `mod+b` |
+| Command palette | `mod+k` |
+| Go back / forward | `mod+[` / `mod+]` |
+| Previous / next thread | `mod+shift+[` / `mod+shift+]` |
+| Find in thread | `mod+f` |
+| Settle thread | `mod+shift+s` |
+| Pin thread | `mod+shift+p` |
+| Copy PR link or thread id | `mod+shift+c` |
+| Edit from here | `mod+z` |
+| Stop agent | `mod+.` |
+| Stash draft command | `mod+shift+x` |
+| Increase / decrease effort | `mod+alt+up` / `mod+alt+down` |
+| Send alternate | `mod+alt+enter` |
+| Open in editor | `mod+alt+o` |
+| Toggle diff panel | `mod+d` |
+| Toggle terminal | `mod+j` |
+| Toggle right panel | `mod+alt+b` |
+| Maximize right panel | `mod+alt+m` |
+| Toggle preview | `mod+shift+v` |
+| Refresh preview | `mod+shift+r` |
+| Go to file | `mod+p` |
+| Search in files | `mod+shift+f` |
+
+The rich composer also reserves **Ctrl/⌘+S** for stash/restore and **Ctrl/⌘+Shift+V** for plain-text paste inside the editor. Those editing behaviors are part of the composer rather than replacements for the command registry.

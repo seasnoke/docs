@@ -1,0 +1,39 @@
+---
+title: Plans
+description: Review proposed plans, save them to the workspace, refine them, or implement them in a fresh thread.
+icon: ClipboardList
+---
+
+Plan mode asks the agent to propose an implementation before changing files. The resulting proposed-plan card stays in the timeline with its full markdown, so the plan can be reviewed, copied, saved, or handed to a build-mode thread.
+
+## Reviewing a proposed plan
+
+Long plans are folded to their opening lines. The card actions are:
+
+- **Expand** — open the full plan in an overlay
+- **Copy** — copy the markdown
+- **Download .md** — save it through the desktop save dialog; platforms without file saving copy it instead
+- **Save to workspace…** — write it into the thread workspace when that environment supports workspace files
+- **Implement in new thread** — start a fresh implementation thread from the plan
+
+## Save a plan to the workspace
+
+**Save to workspace…** opens a path dialog. Seasnoke derives a default path from the first markdown heading, normally under `docs/plans/`, such as:
+
+```text
+docs/plans/ship-the-parser.md
+```
+
+![Saving a proposed plan into the workspace](/media/t3p-save-plan-modal.png)
+
+Edit the workspace-relative path before pressing **Save**. Leading slashes are stripped, and an empty path is refused. The write uses the thread workspace, so a worktree thread saves the plan beside the agent's actual files rather than in an unrelated checkout.
+
+## Implement or refine
+
+While the newest unanswered plan is waiting and no turn is running, the composer shows a **Plan ready** banner.
+
+- Press **Send** with an empty composer to implement the plan in the current thread. Seasnoke turns it into an explicit `PLEASE IMPLEMENT THIS PLAN` prompt and leaves plan mode for that turn.
+- Type feedback and send it to refine the plan while staying in the planning conversation.
+- Press **Implement in new thread** on the card or banner to create a separate default-mode thread in the same project. Its first message asks the agent to implement the full plan, and Seasnoke opens that new thread.
+
+Implementing in a new thread is useful when the planning discussion should remain unchanged as design context. Implementing in the current thread is shorter when the plan and execution are one continuous task.
