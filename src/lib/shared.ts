@@ -1,4 +1,4 @@
-export const appName = 'Seasnoke';
+export const appName = 'SeaSnoke';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';

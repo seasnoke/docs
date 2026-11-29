@@ -19,7 +19,7 @@
 }
 
 /*
- * Seasnoke design tokens (shared with the marketing site).
+ * SeaSnoke design tokens (shared with the marketing site).
  * Calm, editorial, cobalt monochrome. Geist + Geist Mono.
  */
 
@@ -34,7 +34,7 @@
 :root {
   color-scheme: light;
 
-  /* Seasnoke palette, light */
+  /* SeaSnoke palette, light */
   --ss-page: #ffffff;
   --ss-surface: #f6f7fb;
   --ss-raised: #ffffff;

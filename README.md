@@ -1,6 +1,6 @@
-# Seasnoke Docs
+# SeaSnoke Docs
 
-Documentation site for Seasnoke, built with TanStack Start and Fumadocs.
+Documentation site for SeaSnoke, built with TanStack Start and Fumadocs.
 
 Run development server:
 
