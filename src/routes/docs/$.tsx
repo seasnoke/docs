@@ -38,14 +38,14 @@ export const Route = createFileRoute('/docs/$')({
     return {
       meta: data
         ? [
-          { title: `${data.title} | SeaSnoke Docs` },
+          { title: `${data.title} | Seasnoke Docs` },
           { name: 'description', content: data.description },
-          { property: 'og:title', content: `${data.title} | SeaSnoke Docs` },
+          { property: 'og:title', content: `${data.title} | Seasnoke Docs` },
           { property: 'og:description', content: data.description },
           { property: 'og:image', content: data.imageUrl },
           { property: 'og:type', content: 'website' },
           { name: 'twitter:card', content: 'summary_large_image' },
-          { name: 'twitter:title', content: `${data.title} | SeaSnoke Docs` },
+          { name: 'twitter:title', content: `${data.title} | Seasnoke Docs` },
           { name: 'twitter:description', content: data.description },
           { name: 'twitter:image', content: data.imageUrl },
           ]
@@ -72,7 +72,7 @@ const loader = createServerFn({
     return {
       path: page.path,
       title: page.data.title,
-      description: page.data.description ?? 'SeaSnoke documentation.',
+      description: page.data.description ?? 'Seasnoke documentation.',
       imageUrl: getPageImage(page).url,
       markdownUrl: getPageMarkdownUrl(page).url,
       pageTree: await source.serializePageTree(source.getPageTree()),

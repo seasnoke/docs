@@ -15,11 +15,11 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'SeaSnoke Docs',
+        title: 'Seasnoke Docs',
       },
       {
         name: 'description',
-        content: 'Documentation for SeaSnoke.',
+        content: 'Documentation for Seasnoke.',
       },
     ],
     links: [

@@ -18,7 +18,7 @@ export const Route = createFileRoute('/og/docs/$')({
             <DefaultImage
               title={page.data.title}
               description={page.data.description}
-              site="SeaSnoke"
+              site="Seasnoke"
               primaryColor="rgba(59, 130, 246, 0.35)"
               primaryTextColor="rgb(147, 197, 253)"
             />
