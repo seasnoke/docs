@@ -1,26 +1,39 @@
 ---
 title: API
-description: The SeaSnoke REST API enables programmatic access to tasks, runs, agents, and workspaces.
+description: The HTTP API shared by Seasnoke Cloud environments and local seasnoke hosts.
 icon: Braces
 ---
 
-## Base URL
+Seasnoke clients use one HTTP + Server-Sent Events protocol for cloud environments and local `seasnoke` hosts. All application endpoints sit under `/api`.
+
+## Base URLs
+
+Cloud:
 
 ```text
-https://api.seasnoke.dev/v1
+https://api.seasnoke.com
 ```
 
-## Content Type
+A local or remote host uses its own listen address, for example:
 
-All requests and responses use JSON. Include the following header:
+```text
+http://127.0.0.1:4777
+```
+
+The exact port and whether a credential is required depend on how that host was started. `GET /api/host/info` is open and tells clients whether they are talking to a Seasnoke host, which capabilities it serves, and whether pairing is required.
+
+## Content type
+
+Requests and responses use JSON unless an endpoint explicitly documents file bytes, multipart uploads, WebSocket framing, or `text/event-stream`.
 
 ```http
 Content-Type: application/json
 ```
 
-## Rate Limits
+Thread streams use Server-Sent Events. Clients that cannot set headers, such as browser `EventSource`, may pass the credential as `?access_token=<token>`.
 
-API requests are rate-limited per workspace.
+## Compatibility model
 
-- 100 requests per minute for read operations.
-- 20 requests per minute for write operations.
+Cloud and host implementations share the same wire shapes for projects, threads, messages, runs, workspace files, diffs, terminals, previews, and pull requests. Host-only routes live under `/api/host/*`; cloud-only organization and account surfaces are not served by a host.
+
+Responses are leniently decoded: clients should ignore unknown fields. IDs are UUIDs and timestamps are RFC 3339 UTC unless a specific endpoint says otherwise.

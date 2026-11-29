@@ -1,36 +1,146 @@
 ---
 title: Installation
-description: Install the SeaSnoke CLI and SDK to start running parallel agents in your workflow.
+description: Install the native Seasnoke app on macOS, Windows, Linux, or Android, or open it on the web.
 icon: Download
 ---
 
-## CLI Installation
+Seasnoke is a native app for starting and steering agent threads on your own machines, remote hosts, and optional cloud environments. Local use does not require an account.
 
-The SeaSnoke CLI is the primary interface for managing agents, tasks, and runs. Install it globally via npm:
+The latest release is always available from [seasnoke.com/download](https://seasnoke.com/download). Direct downloads use these exact files:
+
+| Platform | File |
+| --- | --- |
+| macOS (universal) | [`Seasnoke-macos-universal.zip`](https://updates.seasnoke.com/releases/latest/Seasnoke-macos-universal.zip) |
+| Windows (x64) | [`Seasnoke-windows-x64.zip`](https://updates.seasnoke.com/releases/latest/Seasnoke-windows-x64.zip) |
+| Linux (x86_64) | [`Seasnoke-linux-x86_64.tar.gz`](https://updates.seasnoke.com/releases/latest/Seasnoke-linux-x86_64.tar.gz) |
+| Android (arm64) | [`Seasnoke-android-arm64.apk`](https://updates.seasnoke.com/releases/latest/Seasnoke-android-arm64.apk) |
+| Checksums | [`SHA256SUMS`](https://updates.seasnoke.com/releases/latest/SHA256SUMS) |
+| Web | [app.seasnoke.com](https://app.seasnoke.com) |
+
+## Install by platform
+
+<Tabs items={["macOS", "Windows", "Linux", "Android", "Web"]}>
+<Tab value="macOS">
+
+1. Download `Seasnoke-macos-universal.zip`.
+2. Open the zip archive and move `Seasnoke.app` to your `Applications` folder.
+3. Launch it once by right-clicking `Seasnoke.app` and choosing **Open**.
+4. If Gatekeeper warns that the app is from an unidentified developer, click **Open** in that dialog. The release is ad-hoc signed, so macOS can require this explicit first-launch approval.
+
+The universal build runs on both Apple silicon and Intel Macs. The client documentation does not state a Seasnoke-specific minimum macOS version beyond the requirements of the packaged native runtime.
+
+**Uninstall:** quit Seasnoke, then move `Seasnoke.app` from `Applications` to the Trash. Removing the app does not remove local thread data or settings stored in the application-data directory.
+
+</Tab>
+<Tab value="Windows">
+
+1. Download `Seasnoke-windows-x64.zip`.
+2. Extract the zip to a permanent folder, such as `%LOCALAPPDATA%\Programs\Seasnoke`.
+3. Open the extracted folder and run `Seasnoke.exe`.
+4. If Windows SmartScreen warns that the app is unrecognized, choose **More info** → **Run anyway** after confirming the download came from `updates.seasnoke.com` and its checksum matches.
+
+The Windows download is a 64-bit x64 package. The client documentation does not state a narrower Windows version requirement.
+
+**Uninstall:** quit Seasnoke and delete the extracted folder. Removing the folder does not remove local thread data or settings stored in the application-data directory.
+
+</Tab>
+<Tab value="Linux">
+
+1. Download `Seasnoke-linux-x86_64.tar.gz`.
+2. Extract it to a permanent location, for example:
+
+   ```bash
+   mkdir -p ~/.local/opt
+   tar -xzf ~/Downloads/Seasnoke-linux-x86_64.tar.gz -C ~/.local/opt
+   ```
+
+3. Open the extracted `Seasnoke` directory and run the included executable. The archive also contains a `.desktop` launcher and icon that you can copy into your desktop environment if you want an application-menu entry.
+4. To try it immediately from the terminal, run the executable from the extracted directory:
+
+   ```bash
+   cd ~/.local/opt/Seasnoke
+   ./Seasnoke
+   ```
+
+The Linux download is for x86_64 systems. The native Linux runtime uses GTK 4.14 or newer and WebKitGTK 6.0 for web views; many GNOME-based distributions already provide them. On Debian/Ubuntu the runtime library package is commonly `libwebkitgtk-6.0-4`. GStreamer is used for video and sound when present.
+
+**Uninstall:** quit Seasnoke, delete the extracted directory, and remove any `.desktop` file or icon you copied into your desktop environment. Removing the package does not remove local thread data or settings stored in the application-data directory.
+
+</Tab>
+<Tab value="Android">
+
+1. Download `Seasnoke-android-arm64.apk` on your Android device, or transfer it there from another machine.
+2. Open the APK. Android asks you to allow installs from that source because the app is installed directly rather than through a store.
+3. Allow the install for your browser or file manager, then confirm the installation.
+4. Open Seasnoke. The phone is a client: use it with your desktop host, another reachable host, or a cloud environment.
+
+![Seasnoke on Android](/media/v4-android-welcome.png)
+
+The release APK is for arm64 Android devices. An x86_64 emulator needs a separately built x86_64 APK; do not install the arm64 phone package there. The client documentation does not state a narrower Android version requirement.
+
+**Uninstall:** remove Seasnoke from Android Settings or by long-pressing the launcher icon and choosing the uninstall action. Android removes the app's local storage with the app unless the system offers to keep it.
+
+</Tab>
+<Tab value="Web">
+
+There is nothing to install for the web client. Open [app.seasnoke.com](https://app.seasnoke.com) in a browser.
+
+The web client is useful when you cannot install the native app. Desktop features such as OS notifications, tray integration, local file-manager actions, and the built-in desktop updater require a native package.
+
+**Uninstall:** there is no installation. If you want a full reset, clear the site's browser storage.
+
+</Tab>
+</Tabs>
+
+## Verify the download
+
+Download `SHA256SUMS` into the same directory as the release file, then check the line for your file.
+
+Linux:
 
 ```bash
-npm install -g @seasnoke/cli
+grep 'Seasnoke-linux-x86_64.tar.gz' SHA256SUMS | sha256sum --check -
 ```
 
-Or use npx to run without installing:
+macOS:
 
 ```bash
-npx @seasnoke/cli --version
+grep 'Seasnoke-macos-universal.zip' SHA256SUMS | shasum -a 256 --check -
 ```
 
-## SDK Installation
+Windows PowerShell:
 
-For programmatic access, install the SeaSnoke SDK in your project:
+```powershell
+(Get-FileHash .\Seasnoke-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+Select-String -Path .\SHA256SUMS -Pattern 'Seasnoke-windows-x64.zip'
+```
+
+The hash printed by PowerShell must exactly match the hash in `SHA256SUMS`. Do not install a package whose checksum is missing or different.
+
+## Updates
+
+Desktop releases include the built-in updater. It checks [`https://updates.seasnoke.com/latest.json`](https://updates.seasnoke.com/latest.json), downloads an available update, installs it, and restarts the app. You can start a check from **Settings → Updates** or from the app menu's **Check for updates…** command.
+
+Android does not use the desktop updater; download and install the newer APK the same way you installed the first one. The web client is updated when the hosted site is updated.
+
+## Command-line and headless use
+
+No separate CLI package is required for the native app. The bundled executable can run only the host, without opening the UI:
 
 ```bash
-npm install @seasnoke/sdk
+seasnoke serve
 ```
 
-## Verify Installation
+This is useful for a headless Linux machine or a machine you want to reach from a phone, browser, or another desktop. See [Connect another machine](/docs/getting-started/connect-another-machine) for pairing and remote-access instructions.
 
-Check that the CLI is installed correctly:
+## System requirements
 
-```bash
-seasnoke --version
-# Output: seasnoke/0.8.2 darwin-arm64 node-v20.11.0
-```
+The client documentation deliberately pins down these platform constraints:
+
+- macOS: universal Apple silicon + Intel package.
+- Windows: 64-bit x64 package.
+- Linux: 64-bit x86_64 package, with the GTK/WebKitGTK runtime libraries noted above.
+- Android: arm64 package; x86_64 emulators require a separate build.
+- Web: a modern browser.
+
+Minimum operating-system versions beyond those runtime constraints are not stated in the client documentation.

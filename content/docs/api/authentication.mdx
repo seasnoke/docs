@@ -1,21 +1,49 @@
 ---
 title: Authentication
-description: Authenticate API requests using workspace API keys or OAuth 2.0.
+description: Authenticate cloud and host API requests with the correct bearer credential.
 icon: Key
 ---
 
-## API Keys
+Authentication depends on the environment.
 
-Include your API key in the Authorization header:
+## Cloud environments
 
-```http
-Authorization: Bearer sk_live_xxxxxxxxxxxx
-```
+Seasnoke Cloud currently uses its legacy account authentication. `POST /api/auth/login` accepts email, password, and a TOTP code when required, then returns a session bearer token. Personal API tokens created through the cloud API use the `snk_` prefix.
 
-## OAuth 2.0
-
-For integrations requiring user consent, SeaSnoke supports OAuth 2.0 with PKCE:
+Send the token as a bearer credential:
 
 ```http
-GET https://auth.seasnoke.dev/oauth/authorize?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=YOUR_REDIRECT_URI&scope=tasks:read runs:write
+Authorization: Bearer snk_xxxxxxxxxxxx
 ```
+
+Cloud endpoints do not currently accept Zalthar OIDC access tokens. Zalthar is used for host ownership and host connections; cloud sign-in remains the legacy session/API-token flow until the cloud API migrates.
+
+## Loopback hosts
+
+A host bound only to loopback is trusted and does not require a credential. `GET /api/host/info` is open on every bind so clients can discover the host kind, machine, version, capabilities, and pairing state.
+
+## Remote hosts
+
+When remote access is enabled, or the host starts on a non-loopback bind, `/api/*` requires one of these bearer credentials:
+
+- a paired-device token
+- a personal API token
+- the owner recovery token
+- a Zalthar access token accepted by that host
+- an internal per-run agent token, scoped to one agent run
+
+```http
+Authorization: Bearer <token>
+```
+
+Normal devices should pair with the short-lived one-time code rather than copy the owner recovery token. Device tokens are named and revocable, and the host stores only their hashes. See [Connect another machine](/docs/getting-started/connect-another-machine).
+
+## Event streams and WebSockets
+
+Server-Sent Events also accept the credential as a query parameter for clients that cannot set headers:
+
+```text
+GET /api/projects/{project}/threads/{thread}/stream?access_token=<token>
+```
+
+Terminal WebSockets use the same host authentication model. Preview ticket URLs are intentionally path-authenticated: the unguessable, expiring ticket is the grant.

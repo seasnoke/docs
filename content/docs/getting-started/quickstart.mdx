@@ -1,65 +1,86 @@
 ---
 title: Quick Start
-description: Create your first DevBox workspace and review an agent result.
+description: Open Seasnoke for the first time, add a project, and start your first agent thread.
 icon: Play
 ---
 
-## 1. Sign In
+This walkthrough uses the local machine environment. It works without a Seasnoke account: choose local-only use when the welcome screen appears, add a folder as a project, and send the first prompt.
 
-Open your SeaSnoke workspace in the browser:
+## Watch the flow
 
-[https://app.seasnoke.com](https://app.seasnoke.com)
+<video controls playsInline preload="metadata" poster="/media/v6-home-after-dark.png" className="w-full rounded-xl border border-fd-border">
+  <source src="/media/seasnoke-e2e.mp4" type="video/mp4" />
+  Your browser does not support embedded video. [Download the walkthrough video](/media/seasnoke-e2e.mp4).
+</video>
 
-## 2. Connect GitHub
+## 1. Install and open Seasnoke
 
-Install the SeaSnoke GitHub App from the project connection flow. SeaSnoke uses that installation to list repositories, read repository context, and open pull requests after review.
+Install the package for your platform from the [installation guide](/docs/getting-started/installation), then open Seasnoke.
 
-For V1, GitHub is the primary repository provider.
+The first launch shows the welcome screen:
 
-## 3. Create a Project
+![The Seasnoke welcome screen](/media/v6-shell-before-dark-welcome.png)
 
-Create a project and attach one or more repositories. A project represents the product or system. A workspace is created from that project when an agent starts working.
+Choose either:
 
-Good first projects use a repository that already has clear setup instructions and checks.
+- **Use without an account** to keep threads on this machine. Local threads work either way, and nothing leaves the machine until you connect it to something else.
+- **Continue with Zalthar** if you want one sign-in to unlock hosts owned by your account without copying pairing tokens. Zalthar sign-in is optional and is only used for connections you choose.
 
-## 4. Start a Workspace
+## 2. Add a project
 
-Create a task with a narrow outcome, then start the workspace.
+A project is the folder or repository where the agent works.
 
-```md
-Add tests for the billing date parser.
+1. In the sidebar, open the **+** menu for your environment.
+2. Choose **Add project**.
+3. Open an existing folder. You can also clone a git URL or create a new empty project from the same menu.
+4. For a git repository, Seasnoke reads the current branch and offers branch-aware thread controls.
 
-Requirements:
-- Cover month-end rollover.
-- Cover invalid date input.
-- Run the existing parser test suite.
+The environment expands in the sidebar with the project beneath it.
+
+## 3. Check the composer target
+
+The home composer is where new threads start. Its bottom strip shows the target as **machine · project · branch** — for example, a machine named `lightbench`, the `skyline` project, and its `main` branch.
+
+![The home composer with machine, project, and branch selected](/media/v6-home-after-dark.png)
+
+Use the machine, project, and branch chips if you need to change where the thread will run.
+
+## 4. Pick an agent and model
+
+Open the agent/model controls in the composer and choose an available agent and model. The picker can search provider and model choices and remembers favorites.
+
+If no agent is ready, open **Settings → Agents** or **Settings → Agent logins** to install or sign in a supported agent first. Claude, Codex, and opencode are the agent runtimes recognized by the local host.
+
+## 5. Send the first prompt
+
+Type a narrow prompt and press **Enter**.
+
+```text
+What does this project do? Suggest one improvement.
 ```
 
-SeaSnoke opens a DevBox workspace, prepares the repository checkout, recreates the environment, and starts the agent thread.
+![A prompt ready to send](/media/v6-composer-send.png)
 
-## 5. Review the Result
+Seasnoke creates a thread and starts the first turn immediately. The thread opens in the main pane while the agent reads files, runs commands, and streams its answer.
 
-Open the workspace page to inspect:
+![The first answer in a new thread](/media/v6-composer-thread.png)
 
-- agent thread messages
-- console logs
-- environment state
-- changed files and diffs
-- validation output
-- pull request handoff
+## 6. Inspect the work
 
-```mermaid
-sequenceDiagram
-  participant Dev as Developer
-  participant App as SeaSnoke App
-  participant Workspace as DevBox Workspace
-  participant Agent
-  participant GitHub
+While the agent works, the thread shows live progress. Expand the **Worked for…** group to inspect the work log, including files read, commands run, edits made, and reasoning or tool output when the agent provides it.
 
-  Dev->>App: create task
-  App->>Workspace: open DevBox
-  Workspace->>Agent: run with repo context
-  Agent->>Workspace: edit, validate, summarize
-  Workspace->>GitHub: prepare PR handoff
-  App->>Dev: show diff, logs, and checks
-```
+![An expanded thread with work details](/media/v6-thread-after-dark.png)
+
+The answer stays attached to the same evidence: messages, tool rows, changed files, usage, and any approvals or questions that need you.
+
+## 7. Continue in the same thread
+
+Use the composer at the bottom of the thread for follow-ups. Press **Enter** to send. If the agent is still running, the follow-up is queued by default; use the composer's queue/steer controls when you need to redirect the current turn.
+
+The new thread also appears in the sidebar under its project. To start another one, use the **+** button next to **Threads** or press **Ctrl+N**; both take you back to the home composer.
+
+## Next steps
+
+- [Start a thread](/docs/getting-started/start-a-thread) for a detailed reference walkthrough.
+- [Connect another machine](/docs/getting-started/connect-another-machine) to use a phone, browser, or remote host.
+- Review the [Platform concepts](/docs/core-concepts) for environments, projects, threads, and workspaces.

@@ -1,0 +1,109 @@
+---
+title: Connect Another Machine
+description: Pair a phone, browser, or second desktop with a Seasnoke host, or run a headless host.
+icon: Network
+---
+
+Seasnoke can use several environments at once: this machine, remote hosts, and cloud accounts. A remote host is never trusted just because it is visible on the network — pairing is explicit, uses a short-lived one-time code, and creates a named device that you can revoke later.
+
+![The Environments settings page](/media/v5-light-settings-environments.png)
+
+## Pair a device over your LAN
+
+### 1. Enable remote access on the host
+
+On the machine that will run the threads:
+
+1. Open **Settings → Environments**.
+2. Select **This machine**.
+3. Turn on **Share on local network** (also called remote access).
+
+The host opens a listener on the machine's LAN address and advertises itself with mDNS while remote access is enabled. Turning remote access on also enables authentication on every listener, including loopback.
+
+<Callout type="warn" title="Trusted networks only">
+The built-in LAN listener is plaintext HTTP intended for a trusted LAN. Do not expose it directly to the internet. Use Tailscale, an HTTPS reverse proxy, or SSH forwarding for access beyond the LAN.
+</Callout>
+
+### 2. Show the pairing link or QR code
+
+Open **This machine → Pair a device**. Seasnoke shows the same pairing credential in three forms:
+
+- a short code such as `ABCD-2345`
+- a `seasnoke://` deep link or QR code that opens the app with the host details filled in
+- a browser pairing URL of the form `http://<host>:<port>/pair?code=…`
+
+A code expires after ten minutes and is removed after one successful use. Rotate it if you think it was exposed.
+
+### 3. Connect the other device
+
+On the phone, browser, or second desktop, either:
+
+- scan the QR code with the device camera,
+- paste the pairing deep link into Seasnoke, or
+- open **Remote host** in the Environments page and enter the host URL and short code manually.
+
+Hosts discovered on the LAN can prefill the address, but discovery never replaces pairing: you still enter the code or scan the QR. After pairing, name the device clearly so you can recognize it later.
+
+### 4. Manage paired devices
+
+The host's **Connections** settings list active and revoked devices. You can rename a device or revoke it. Revocation takes effect immediately for subsequent API use and closes live connections authenticated as that device.
+
+Pairing tokens are shown only during pairing. The host stores hashes of device tokens, not plaintext tokens.
+
+## Use Zalthar instead of copying tokens
+
+Zalthar sign-in is optional. When both the client and a remote host use the same Zalthar account, the app can supply its current Zalthar access token for a host connection that has no explicit device token. This avoids copying pairing material for hosts you own.
+
+Zalthar does not replace network security. The host still needs to be reachable through a trusted LAN, Tailnet, HTTPS proxy, or SSH-forwarded connection.
+
+## Run a headless host
+
+For a server or a machine without a desktop session, run only the host:
+
+```bash
+seasnoke serve --listen 0.0.0.0:4777
+```
+
+`seasnoke serve`, `seasnoke --headless`, and Linux without a graphical display all use the same headless host mode. The startup banner prints:
+
+- the loopback URL and, when enabled, the LAN URL
+- the current pairing code
+- the pairing deep link and browser pairing URL
+- a terminal QR code when output is a terminal
+- the owner recovery token
+
+Keep the owner recovery token secret. Normal clients should pair with the short-lived code instead.
+
+For LAN discovery from a headless host, enable mDNS:
+
+```bash
+SEASNOKE_MDNS=1 seasnoke serve --listen 0.0.0.0:4777
+```
+
+A headless host can also serve a web build of the app with `--web-dir`; without that flag it looks for a `web/` directory next to the executable.
+
+```bash
+seasnoke serve --listen 0.0.0.0:4777 --web-dir /path/to/web
+```
+
+## Access beyond the LAN
+
+Pick one of these instead of exposing plaintext HTTP publicly:
+
+1. **Tailscale (recommended).** Install Tailscale on the host and clients, keep Seasnoke on the LAN/Tailnet interface, and pair with the host's Tailscale IP or MagicDNS name.
+2. **HTTPS reverse proxy.** Terminate TLS in Caddy, nginx, or Traefik and proxy to the host's loopback listener. Pass `Authorization` and `access_token` unchanged and enable WebSocket upgrade headers.
+3. **SSH port forwarding** for ad-hoc access:
+
+   ```bash
+   ssh -L 4777:127.0.0.1:4777 server
+   ```
+
+   Then connect the local Seasnoke client to `http://127.0.0.1:4777`.
+
+## Troubleshooting
+
+**The host does not appear in discovery.** Confirm remote access is on, both devices are on the same network, and mDNS is not blocked. You can still pair manually with the host URL and code.
+
+**The pairing code fails.** Codes are one-time and expire after ten minutes. Show or rotate the current code and try again. Failed attempts are rate-limited by source IP.
+
+**The host pairs but then disconnects.** Check firewalls, sleep/power settings, and whether another network interface changed. Seasnoke retries connections with exponential backoff and keeps cached thread lists for offline environments.

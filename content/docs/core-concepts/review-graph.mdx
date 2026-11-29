@@ -1,115 +1,60 @@
 ---
-title: Review Graph
-description: Compare generated changes and validation results.
+title: Review and Lineage
+description: Review thread evidence, changed files, forks, and delegated child threads.
 icon: GitGraph
 ---
 
-## What is the Review Graph?
+Seasnoke's current review surface is the thread itself rather than a separate planner-worker-reducer graph. The timeline, work log, per-turn changes, workspace tools, and lineage view together answer the questions a review graph is meant to answer: what was asked, what happened, what changed, and which threads contributed.
 
-The Review Graph shows how agent threads inside a DevBox workspace produced a candidate change. It helps reviewers understand the planner, worker, reducer, and verifier path before deciding what should move forward.
+## Review evidence in one thread
 
-It is designed for tasks where a simple linear history is not enough. A workspace may have retries, alternative approaches, parallel workers, follow-up runs, or candidates that were abandoned after review. The Review Graph keeps those attempts visible without forcing every attempt into the final branch history.
+Each thread keeps the evidence close to the conversation:
 
-```mermaid
-flowchart TD
-  A[DevBox Workspace] --> B[Planner]
-  B --> C[Worker: API]
-  B --> D[Worker: UI]
-  B --> E[Worker: Tests]
-  C --> F[Reducer]
-  D --> F
-  E --> F
-  F --> G[Verifier]
-  G --> H[Final diff]
-  H --> I[PR handoff]
-```
+- user prompts and follow-ups
+- assistant answers and reasoning rows when supplied by the agent
+- collapsed work groups for tools and commands
+- terminal output and file-edit details
+- approval, question, and secret-request outcomes
+- usage and context information
+- changed-file summaries for each turn
+- linked pull requests and publishing state
 
-## What You Can Inspect
+Expand a **Worked for…** group when the summary is not enough. The final prose answer is useful, but the work log and diff are the evidence.
 
-Each graph item shows status, checks, files changed, logs, and diff size. Select a thread or candidate to inspect the full diff, test output, console logs, and review notes.
+## Per-turn changes
 
-The Review Graph is useful because it connects review signals that are usually scattered across tools:
+For git-backed host threads, the host checkpoints the working tree around turns. That lets the app compare one turn against its starting state and show the files changed by that turn. A rewind can restore the earlier file state when the user chooses that option.
 
-- the workspace that owns the change
-- the task that requested the outcome
-- the agent thread that produced the candidate
-- the environment state used for validation
-- the changed files
-- validation output
-- agent notes
-- reviewer decisions
-- pull request state, when a candidate moves forward
+Per-turn review is useful when a long thread made several attempts. You can separate a good earlier change from a bad later follow-up instead of treating the whole branch as one opaque diff.
 
-## Thread and Candidate Cards
+## Forks and lineage
 
-Thread and candidate cards summarize the information a reviewer needs before opening the full diff.
+A thread can be forked at a message. The fork becomes a related thread with its own timeline, while the lineage view preserves the relationship. This is useful when you want to explore an alternative without overwriting the original conversation.
 
-Typical fields include:
+Delegated child threads also appear in lineage. A parent can delegate bounded subtasks, watch their live status, inspect a child read-only, and stop a running delegated task. Interruption and archive operations cascade through live children when appropriate.
 
-- role, such as planner, worker, reducer, or verifier
-- thread status
-- candidate identifier
-- number of files changed
-- additions and deletions
-- check status
-- creation time
-- final summary
-- retry count
-- reviewer decision
+## Diff review
 
-Use the card to decide where to spend attention. A failed worker with useful partial output may need a targeted retry. A reducer with conflicting patches may need review before verifier work continues. A small verified candidate may be ready for source review.
+The diff remains the source of truth. Review for:
 
-## Diff Review
+- scope — did the files match the request?
+- correctness — does the implementation satisfy the behavior?
+- compatibility — did public APIs or data contracts change?
+- validation — did meaningful checks run?
+- churn — did the agent introduce unrelated formatting or rewrites?
+- risk — are migrations, secrets, deployment configuration, or security-sensitive paths involved?
 
-The diff is the source of truth. Notes and check output help, but reviewers should still inspect the code that would enter the repository.
+Use the workspace's diff, file, terminal, and preview surfaces together when behavior matters. A passing summary without evidence is not enough.
 
-When reviewing a candidate, check:
+## Deciding what happens next
 
-- whether the changed files match the task scope
-- whether unrelated formatting or churn was introduced
-- whether public interfaces changed
-- whether errors are handled explicitly
-- whether tests cover the behavior that matters
-- whether documentation or examples need to change
+Common review outcomes are:
 
-For API changes, confirm the request and response shapes are intentional. For frontend changes, confirm loading, empty, error, and mobile states. For worker or automation changes, confirm retry behavior and failure reporting. For environment changes, confirm setup, services, ports, and snapshots are intentional.
+- **Follow up:** ask the agent to revise or validate something specific.
+- **Retry:** requeue a failed or superseded run.
+- **Rewind:** return to an earlier turn, optionally restoring files.
+- **Fork:** explore another approach without losing the current one.
+- **Publish:** commit, push, or open/update a pull request after review.
+- **Archive or delete:** close work that should not move forward.
 
-## Validation Results
-
-Validation results show what was checked against the candidate inside the workspace. These can include tests, lint, type checks, formatting, security checks, setup commands, service health checks, or custom repository commands.
-
-Passing validation means the configured checks passed. It does not prove the implementation is correct in every environment. Failing validation does not always mean the idea is wrong; it may reveal a missing dependency, flaky test, or incomplete setup.
-
-Useful validation output answers:
-
-- what command ran
-- whether it passed or failed
-- how long it took
-- what logs or errors matter
-- whether the failure is related to the candidate
-
-## Review Decisions
-
-SeaSnoke separates candidate generation from review decisions. A reviewer can select a candidate, request another run, leave notes, or decide that no candidate should move forward.
-
-Common decisions:
-
-- **Select:** this candidate should become the proposed change.
-- **Revise:** the candidate is close, but needs another pass.
-- **Reject:** the approach should not move forward.
-- **Hold:** more product or engineering context is needed.
-- **Retry thread:** a failed worker or verifier should rerun with additional instructions.
-
-This makes review history useful later. Teams can see not only what was merged, but which alternatives were considered and why they were not chosen.
-
-## Practical Review Flow
-
-1. Open the workspace and confirm the requested outcome.
-2. Scan the planner, worker, reducer, and verifier threads.
-3. Retry failed workers only when their failure is recoverable.
-4. Inspect the strongest candidate diff.
-5. Read validation output and console logs for relevant checks.
-6. Compare against another candidate if the decision is not obvious.
-7. Select, revise, retry, or reject with a short reason.
-
-Short review notes are enough. The goal is to make future readers understand the decision without writing a separate report.
+Short explicit decisions keep the thread understandable later. The goal is not merely to produce code; it is to produce a reviewable engineering handoff.

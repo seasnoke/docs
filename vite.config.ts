@@ -57,6 +57,9 @@ export default defineConfig({
     mdx(await import('./source.config')),
     tailwindcss(),
     tanstackStart({
+      prerender: {
+        filter: (page) => !page.path.startsWith('/media/'),
+      },
       spa: {
         enabled: true,
         prerender: {
