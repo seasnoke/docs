@@ -1,0 +1,92 @@
+---
+title: SSH Hosts
+description: Manage remote Seasnoke hosts through your existing OpenSSH configuration, agent, and a loopback tunnel.
+icon: Terminal
+---
+
+SSH-managed environments let the desktop app use a remote `seasnoke-host` without exposing that host on a LAN or public interface. Seasnoke uses the OpenSSH client already installed on your machine; it does not implement SSH itself.
+
+![The SSH host form in Environments settings](/media/t3p-r4-b-ssh-add-form.png)
+
+## Where SSH hosts are available
+
+SSH environments are desktop-only on Linux and macOS. They are not available in the browser or Android client because the feature depends on your local OpenSSH binary, configuration, keys, and agent.
+
+Open **Settings → Environments → SSH host** to add one. If your `~/.ssh/config` contains concrete host entries, Seasnoke lists their aliases with the configured user, host name, and port so you can prefill the form. Wildcard entries such as `Host *` are ignored.
+
+## Add an SSH host
+
+The form asks for:
+
+| Field | Meaning |
+| --- | --- |
+| Label | Optional display name in the sidebar. |
+| SSH host | A `~/.ssh/config` alias or a destination such as `user@host.example.com`. |
+| SSH port | Optional override passed as `ssh -p`; usually leave it empty when the config already sets one. |
+| Remote host port | The loopback port on the remote machine where `seasnoke-host` listens, normally `4777`. |
+| Pairing/API token | Optional host credential. It is usually unnecessary when the remote host is loopback-only or when Zalthar owner identity is used. |
+| Auto-start | Probe the remote host and start an installed `seasnoke-host` over SSH when it is not already answering. |
+
+Auto-start does not install the host binary. `seasnoke-host` must already be installed on the remote machine and available on its `PATH`.
+
+## How the tunnel works
+
+After the optional bootstrap probe, Seasnoke starts OpenSSH roughly in this form:
+
+```bash
+ssh -o BatchMode=yes \
+    -o ExitOnForwardFailure=yes \
+    -o ServerAliveInterval=15 \
+    -o ServerAliveCountMax=3 \
+    -N -L 127.0.0.1:0:127.0.0.1:4777 \
+    user@host.example.com
+```
+
+OpenSSH itself allocates the free local port and reports it back to Seasnoke. The app then connects to `http://127.0.0.1:<allocated-port>`. The forward is loopback-only on both ends, includes keepalives, and fails rather than silently opening without the forward. Replacing or removing the environment stops its tunnel.
+
+## Authentication stays with OpenSSH
+
+Seasnoke runs ssh with `BatchMode=yes`, so the app never asks for or stores SSH passwords or key passphrases. It also never disables OpenSSH host-key verification.
+
+Before adding an SSH environment:
+
+1. Connect once in a terminal with `ssh <host>` and verify the host key if prompted.
+2. Load passphrase-protected keys with `ssh-add` or your normal desktop agent.
+3. Confirm `ssh <host>` works non-interactively.
+
+If authentication fails, Seasnoke shows the relevant OpenSSH diagnostic, such as host-key verification failure or missing agent keys, rather than asking you to type secrets into the app.
+
+## What Seasnoke stores
+
+Stored in the app's environment configuration:
+
+- the environment label
+- the SSH host alias or destination
+- optional SSH and remote host ports
+- the auto-start choice
+
+An optional pairing or API token is treated like other environment tokens and is moved into the platform secret store when available. The per-session loopback tunnel URL is runtime state, not a reusable remote address.
+
+Seasnoke does **not** store:
+
+- SSH passwords
+- SSH private keys
+- key passphrases
+- OpenSSH host keys
+- remote shell credentials
+
+Your existing `~/.ssh/config`, `known_hosts`, keys, and agent remain owned by OpenSSH and the operating system.
+
+## Remote editor integration
+
+When a thread runs on an SSH-managed host, editor actions can build remote-development links for supported editors instead of trying to open the remote path as a local folder. See [Editors and HTML previews](/docs/using-seasnoke/editor-previews).
+
+## Troubleshooting
+
+**Host key verification failed.** Connect once in a terminal and verify the key. Seasnoke will not bypass that check.
+
+**Permission denied or passphrase needed.** Load the key with `ssh-add`; BatchMode intentionally prevents interactive password or passphrase prompts.
+
+**`seasnoke-host` is not installed.** Install the host on the remote machine or add its binary directory to the remote `PATH`, then retry with auto-start enabled.
+
+**The tunnel opens but the host does not answer.** Check that the remote host port is correct and that no firewall or remote process is occupying it. The environment row keeps the failure local to that environment; other environments continue to connect independently.

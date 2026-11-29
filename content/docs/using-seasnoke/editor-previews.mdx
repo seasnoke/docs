@@ -1,0 +1,64 @@
+---
+title: Editors and HTML Previews
+description: Open local or SSH-remote workspaces in editors, and inspect sandboxed HTML visuals produced by agents.
+icon: ExternalLink
+---
+
+Seasnoke connects agent workspaces to desktop editors and can render agent-produced HTML directly in the thread timeline.
+
+## Open a workspace in an editor
+
+On desktop, the editor picker detects installed command-line launchers for:
+
+- Cursor
+- VS Code, VS Code Insiders, and VSCodium
+- Zed
+- JetBrains IDEs such as IntelliJ IDEA, WebStorm, RustRover, PyCharm, GoLand, CLion, PhpStorm, and RubyMine
+- the platform file manager
+
+Set a preferred editor in settings, choose one from the **Open in editor** split button, or use **Ctrl/⌘+Alt+O** for the preferred editor. File and diff actions can pass a one-based line number; VS Code-family editors receive `--goto`, JetBrains launchers receive `--line`, and Zed receives `path:line`.
+
+## Remote editor links for SSH hosts
+
+For SSH-managed environments, Seasnoke knows that the project path is on another machine. Supported editors therefore receive a remote-development link rather than a misleading local path:
+
+| Editor | Link form |
+| --- | --- |
+| Cursor | `cursor://vscode-remote/ssh-remote+<host>/<path>[:line]` |
+| VS Code | `vscode://vscode-remote/ssh-remote+<host>/<path>[:line]` |
+| VS Code Insiders | `vscode-insiders://vscode-remote/ssh-remote+<host>/<path>[:line]` |
+| VSCodium | `vscodium://vscode-remote/ssh-remote+<host>/<path>[:line]` |
+| Zed | `zed://ssh/<host>/<path>[:line]` |
+
+The SSH authority comes from the environment's SSH configuration, or from a host-advertised SSH host value when available. The app percent-encodes the URI pieces and uses a fixed editor allowlist; it does not let workspace content choose an arbitrary URI scheme.
+
+JetBrains editors and the file manager remain local open actions. They are useful for threads whose workspace is on the same machine, not for SSH-remote paths.
+
+## HTML previews from agents
+
+Agents running on a host can call the injected `html_render` tool when a visual answer is clearer than text — for example a chart, comparison table, diagram, or small interactive report. The result appears as a visual card in the thread timeline.
+
+The card includes:
+
+- the render title
+- an inline, height-adjusting preview
+- **Copy HTML**
+- **Expand** for a larger view
+
+If the host does not support the render endpoint, or the current platform cannot create the embedded web view, the row degrades to a compact unavailable/open-on-desktop message rather than breaking the timeline.
+
+## How the sandbox works
+
+`html_render` documents are intentionally powerful enough to draw and animate, but not powerful enough to act as the app:
+
+- the host stores them as project-scoped HTML with a 2 MiB size limit
+- inline scripts and styles may run so charts can render
+- network access is disabled
+- forms, objects, plugins, and navigation-sensitive document bases are disabled
+- images and fonts are limited to embedded `data:` or `blob:` sources
+- the document cannot read app credentials or call the host API as you
+- viewport-height units are rejected so the frame cannot enter a resize feedback loop
+
+In plain terms: the HTML can paint itself, but it is boxed in. Treat it as untrusted content, similar to a file attached to the thread, and use **Copy HTML** only when you intentionally want to inspect or reuse its source.
+
+This is separate from the workspace browser preview. A browser preview proxies a dev server or arbitrary URL; an `html_render` card is a single agent-authored document stored with the project.
