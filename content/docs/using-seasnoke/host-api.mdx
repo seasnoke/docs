@@ -6,25 +6,25 @@ icon: Server
 
 This page extends the [API reference](/docs/api) with additive local-host routes and fields. Paths use `{project}` and `{thread}` for URL-encoded project and thread ids. Unless stated otherwise, responses are JSON and errors use the host's standard status plus error body.
 
-Authentication is unchanged: loopback hosts are trusted, while non-loopback access uses the bearer credential or `?access_token=` where SSE requires it.
+Authentication depends on exposure: loopback-only hosts are trusted, while remote access or Tailscale serving requires a bearer credential or `?access_token=` where SSE requires it. Exposure-changing routes additionally require an owner-class credential.
 
 ## Project creation and filesystem browsing
 
-`POST /api/host/projects` registers a project in one of three mutually exclusive modes:
+`POST /api/host/projects` registers a project using the same body shape in three modes:
 
 ```json
-{ "path": "/absolute/existing/folder" }
+{ "name": "optional-name", "path": "/absolute/existing/folder" }
 ```
 
 ```json
-{ "clone_url": "git@github.com:owner/repo.git", "destination": "/optional/path" }
+{ "name": "optional-name", "path": "/absolute/destination", "git_url": "git@github.com:owner/repo.git" }
 ```
 
 ```json
-{ "init_path": "/absolute/new/folder", "name": "optional-project-name" }
+{ "name": "optional-name", "path": "/absolute/new/folder", "init": true }
 ```
 
-Clones and initialization are asynchronous and stream progress through the host's task/event surface. Registration and clone remain local-host operations; cloud project management is separate.
+The first mode canonicalizes and registers an existing folder. The second clones `git_url` into `path` first. The third creates the folder when needed and runs `git init`. The endpoint returns the normal project JSON after registration; clone/init failures return a 422 with the git error. Registration, cloning, and initialization remain local-host operations; cloud project management is separate.
 
 `GET /api/host/fs/browse?path=/absolute/path` returns a directory browser payload:
 
@@ -55,6 +55,22 @@ Directories sort first. Entries include whether the child itself is a git reposi
 ```
 
 The `scripts` value preserves the repository's object or array shape. Clients normalize it into project actions rather than requiring one exact authoring format.
+
+## Scratch projects
+
+```text
+POST /api/host/scratch
+```
+
+This host-only route idempotently creates or returns the scratch project rooted at `<host-data>/scratch`. The project JSON carries `"scratch": true` in `extra`; created rows return 201 and existing rows return 200. It backs **No project (scratch)** threads and is not a cloud project API.
+
+## Project-scoped worktree listing
+
+```text
+GET /api/projects/{project}/worktrees
+```
+
+This additive route returns the repository's `git worktree list --porcelain` rows in the protocol's `GitWorktreeList` shape. Non-git folders return an empty list. Clients use it for the Home composer's reusable-worktree picker; the host still validates that a reused path is registered in the same repository before thread creation.
 
 ## Branch, worktree, pull, and PR-checkout routes
 
@@ -113,6 +129,17 @@ Project actions remain backward compatible but may now carry:
 
 `run_on_worktree_create` executes locally for host worktree threads. `wait_for_setup` delays it until checkout setup finishes, and `run_on_settle` starts it when the thread settles. `preview_url` plus `auto_open_preview` lets clients open the running app after injecting the command into a terminal.
 
+## Agent HTML renders
+
+```text
+POST /api/agent/threads/{thread}/html-renders
+GET  /api/projects/{project}/html-renders/{render}
+```
+
+The create route is run-token authenticated and backs the injected `html_render` MCP tool. It accepts a title, HTML document, and optional height; documents are capped at 2 MiB and invalid resize-feedback-prone viewport-height units are rejected. Successful creation stores the bytes as a project-scoped HTML attachment, writes a `html_render` tool row into the thread, and returns `{id,title,height,url}`.
+
+The fetch route serves the bytes as `text/html` with `nosniff`, no-store caching behavior, and a sandboxing content-security policy. Scripts and inline styles can render the visual, but network access, forms, objects, document base rewriting, and app-credential access are disabled. Render ids are database UUIDs, not filesystem paths.
+
 ## Pull-request management and reactions
 
 Workspace-scoped additions include:
@@ -162,6 +189,29 @@ The storage document contains:
 ```
 
 An empty `worktrees_dir` means the default under the host data directory. `PUT` validates numeric retention values. Cleanup scans only the configured worktree root, removes old inactive clean candidates, preserves dirty checkouts when configured, and reports counts such as removed worktrees and bytes freed.
+
+## Tailscale connections state
+
+```text
+POST /api/host/connections/tailscale
+```
+
+The body is `{ "enabled": true }` or `{ "enabled": false }`. Enabling requires Tailscale to be installed and running, enables host authentication without opening the LAN listener, and runs `tailscale serve --bg --https=443 http://127.0.0.1:<listen-port>`. Disabling turns that HTTPS serve rule off and clears the Tailscale-only auth flag when possible.
+
+Ordinary `GET /api/host/connections` responses can carry an additive `extra.tailscale` object:
+
+```json
+{
+  "installed": true,
+  "running": true,
+  "dns_name": "machine.tailnet-name.ts.net",
+  "tailscale_ips": ["100.x.y.z"],
+  "serving": true,
+  "https_url": "https://machine.tailnet-name.ts.net"
+}
+```
+
+Changing serving is owner-only. Paired devices and agent run tokens receive 403 on this route even when they can use other host APIs.
 
 ## Compatibility notes
 

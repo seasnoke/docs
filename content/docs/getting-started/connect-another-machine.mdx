@@ -44,6 +44,22 @@ On the phone, browser, or second desktop, either:
 
 Hosts discovered on the LAN can prefill the address, but discovery never replaces pairing: you still enter the code or scan the QR. After pairing, name the device clearly so you can recognize it later.
 
+#### Android pairing links
+
+The QR code encodes a link shaped like:
+
+```text
+seasnoke://pair?host=<url-encoded-host>&code=<one-time-code>
+```
+
+Opening that link on Android launches Seasnoke with the host and code already filled in. The same dispatcher handles cold starts and links opened while the app is already running, then performs the pairing exchange and selects the newly connected host.
+
+![The Android pairing form](/media/android-qa2-pairing-form.png)
+
+The host in the link must be reachable from the phone. A LAN URL works only on the same trusted network; use a Tailscale or HTTPS route when the phone is elsewhere. Manual pairing remains available when scanning is inconvenient.
+
+![Android after a successful deep-link pairing](/media/android-qa2-deep-link-cold-pass.png)
+
 ### 4. Manage paired devices
 
 The host's **Connections** settings list active and revoked devices. You can rename a device or revoke it. Revocation takes effect immediately for subsequent API use and closes live connections authenticated as that device.
@@ -90,9 +106,10 @@ seasnoke serve --listen 0.0.0.0:4777 --web-dir /path/to/web
 
 Pick one of these instead of exposing plaintext HTTP publicly:
 
-1. **Tailscale (recommended).** Install Tailscale on the host and clients, keep Seasnoke on the LAN/Tailnet interface, and pair with the host's Tailscale IP or MagicDNS name.
+1. **Tailscale (recommended).** Use the host's built-in Tailscale Serve integration or pair with the host's Tailscale IP/MagicDNS name. See [Tailscale and fallback routes](/docs/using-seasnoke/tailscale).
 2. **HTTPS reverse proxy.** Terminate TLS in Caddy, nginx, or Traefik and proxy to the host's loopback listener. Pass `Authorization` and `access_token` unchanged and enable WebSocket upgrade headers.
-3. **SSH port forwarding** for ad-hoc access:
+3. **SSH-managed environments** on desktop Linux/macOS. Seasnoke can bootstrap and tunnel through your existing OpenSSH setup; see [SSH hosts](/docs/using-seasnoke/ssh-hosts).
+4. **SSH port forwarding** for ad-hoc access:
 
    ```bash
    ssh -L 4777:127.0.0.1:4777 server
