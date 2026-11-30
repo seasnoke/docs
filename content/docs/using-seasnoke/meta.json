@@ -9,6 +9,10 @@
     "plans",
     "thread-management",
     "workspace-panels",
+    "projects-worktrees",
+    "ssh-hosts",
+    "tailscale",
+    "editor-previews",
     "pull-requests",
     "settings-desktop",
     "host-api"

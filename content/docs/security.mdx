@@ -1,0 +1,56 @@
+---
+title: Security
+description: The local host authentication model, agent run tokens, Tailscale exposure, and safe worktree cleanup.
+icon: ShieldCheck
+---
+
+This page summarizes the security behavior of the current local host. For the broader product model — permissions, secrets, branch protection, and review evidence — see [Protected workspaces](/docs/core-concepts/protected-workspaces).
+
+## Host authentication model
+
+A loopback-only host is trusted because it is reachable only from the same machine. Enabling remote access or Tailscale serving changes that boundary: the host requires credentials on the API, including requests that arrive on loopback through a forwarder.
+
+Credential classes have different powers:
+
+| Credential | Intended use |
+| --- | --- |
+| Owner pairing token | Owner recovery and administration. Keep it secret. |
+| Paired-device token | A named phone, browser, or desktop paired with a short-lived code. The host stores only its hash and can revoke it. |
+| Personal API token | User-created API access. |
+| Zalthar owner identity | Optional OIDC sign-in for hosts you own. |
+| Agent run token | A per-run credential injected into the agent's MCP server. |
+
+Pairing uses one-time codes that expire quickly. Devices are named and revocable; revocation rejects later API use and closes live connections authenticated as that device.
+
+Exposure-changing administration — remote access and Tailscale serving — requires an owner-class credential. Device tokens and agent run tokens cannot use those routes to make the host more reachable.
+
+## Agent run tokens are narrow
+
+Each agent run receives a `sna_*` token scoped to that run. It is stored hashed, rebound when a new turn starts, and revoked when the run stops or the thread is archived.
+
+Run tokens authorize only the agent surface under `/api/agent/*`: delegation, thread coordination, questions, schedules, and related agent tools. They are rejected from ordinary user routes such as project administration. This keeps a tool credential needed by the agent protocol from becoming a general host-login token.
+
+## What Tailscale exposes
+
+Tailscale Serve can forward HTTPS traffic for the machine's MagicDNS name to the host's loopback listener. Seasnoke uses fixed Tailscale Serve arguments and does not enable Tailscale Funnel or a public internet endpoint. The intended exposure is your tailnet, subject to Tailscale identity and ACLs.
+
+Because forwarded traffic looks like loopback to the host, enabling Tailscale serving also enables host authentication before serving starts. It does not open the separate LAN listener. Disabling serving removes that Tailscale-only authentication requirement, while independently enabled LAN remote access can still require credentials.
+
+## How cleanup decides what to delete
+
+Manual or scheduled worktree cleanup is deliberately conservative. A directory is a deletion candidate only when all of these are true:
+
+- it sits directly under the configured worktree root
+- its directory name is a thread-shaped UUID
+- it is a linked git worktree, meaning `.git` is git's indirection file rather than an ordinary repository directory
+- git confirms that it is a working tree
+- it is older than the configured inactive retention period
+- it is clean, or the **keep dirty worktrees** protection is disabled
+
+Ordinary repositories, non-git folders, symlinked directories, and arbitrary directories under the root are kept. Size accounting does not follow symlinked directories.
+
+Thread worktree deletion uses the same trust boundary: a reuse or removal path must be registered in the owning repository's `git worktree list`. Unregistered fallback deletion is limited to empty stale directories; Seasnoke does not recursively delete an arbitrary non-empty path merely because an API input pointed at it.
+
+## Reporting boundaries
+
+Do not paste secrets, exploit payloads, or private customer data into public threads. Rotate credentials that were accidentally exposed, revoke affected devices in Connections settings, and use your repository host's normal security process for sensitive reports.

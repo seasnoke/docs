@@ -1,0 +1,79 @@
+---
+title: Projects and Worktrees
+description: Use scratch threads, logical project grouping, palette project creation, script shortcuts, and reusable worktrees.
+icon: FolderGit2
+---
+
+Projects are where most threads run, but the current host and app add several faster ways to organize and launch work.
+
+## Scratch threads with no project
+
+Scratch threads are for quick questions, small experiments, or work that should not create a project in one of your repositories.
+
+There are two ways to start one on a connected host:
+
+- choose **No project (scratch)** in the Home composer's project picker
+- run **New scratch thread** from the command palette
+
+![The Home composer with No project selected](/media/t3p-r4-a-scratch-composer.png)
+
+The host idempotently creates one scratch project rooted in its data directory at `<host-data>/scratch` and reuses it for later scratch threads. Scratch threads skip worktree creation. They are host-only; cloud environments still require a real project.
+
+Scratch does not mean ephemeral. Files an agent writes there can persist across later scratch threads, so use a real project when the work needs repository history, normal project instructions, or long-term organization.
+
+## Logical project grouping
+
+The sidebar can group threads by logical project: the same repository checked out in several environments.
+
+![The sidebar organize menu with Logical project grouping](/media/t3p-r4-a-logical-projects.png)
+
+Open the sidebar filter menu and choose **Group → Logical project**. Seasnoke canonicalizes reported git remote URLs — including SSH and HTTPS forms — so checkouts of the same upstream merge into one group. When no remote is reported, the lowercase project name is the fallback grouping key.
+
+If a logical group spans more than one connected environment, rows include the environment label so you can tell which checkout each thread belongs to. The **Threads per project** submenu limits each group to 3, 5, 10, or all rows; a truncated group gets a **Show N more** row. Both the grouping choice and preview count are normal synced preferences.
+
+Grouping is a view preference only. Threads still belong to their original environment and project, and actions such as archive, settle, rename, or delete act on the actual thread.
+
+## Add, clone, or create projects from the palette
+
+The command palette includes a host filesystem browser behind **Add project…**. Type an absolute path or move through directories; directories sort first and git repositories are labeled.
+
+Inside the browser you can:
+
+- add the current folder as a project
+- choose **Clone git repository into …**, paste a git URL, and clone it into a folder named from that URL
+- choose **Create new empty repo in …**, type a folder name, and initialize it with git
+- use **… parent folder** or Escape-style back navigation to move up without losing the palette flow
+
+Creation runs on the selected host, not in the browser client. The app refreshes the project list after the host reports success.
+
+This is especially useful for remote hosts: the folder picker is the host's filesystem, so you can create or clone repositories where the threads will actually run.
+
+## Project script shortcuts
+
+Project actions can be more than buttons in the terminal menu. In **Settings → Actions**, each script can carry:
+
+- a name and shell command
+- an optional icon
+- a keybinding value
+- lifecycle switches for worktree creation and settling
+- an optional preview URL and auto-open behavior
+
+When a script carries a keybinding value, the active thread registers it as `script.<id>.run` in the **Project scripts** command group. The stored value is the command's default chord; the command appears in **Settings → Keyboard shortcuts**, participates in conflict detection, and can be overridden with the same mechanism as built-in commands. Running it opens the terminal and injects the command in the thread workspace.
+
+The terminal's scripts menu can also detect unimported scripts in a checked-in `seasnoke.json` and offer **Import & run**. Importing saves the script into the project's actions before running it. `preview_url` plus auto-open lets a dev-server script open its browser preview after launch.
+
+## Reuse an existing worktree
+
+For host projects that are git repositories, the Home composer can launch a thread in a worktree instead of the project folder. After enabling the worktree runtime mode, additional controls appear:
+
+- **New worktree** or a listed existing worktree
+- **From local** or **From origin**
+- recursive, top-level, or no submodule initialization
+
+![Reusable worktree choices in the Home composer](/media/qa-home-worktree-reuse-options.png)
+
+The reuse list comes from the host's project-scoped `git worktree list`. Selecting one passes that path to thread creation. The host validates that the path is registered as a worktree of the same repository; an arbitrary directory that merely exists, or a checkout of another repository, is refused.
+
+New worktree threads normally use a branch shaped like `seasnoke/<thread-id>` and live under the host's worktree storage. Reusing a worktree is useful when a previous setup already installed dependencies or prepared a checkout, but it also means the new thread inherits whatever files and branch state are already there. Review the branch and dirty state before reusing it for unrelated work.
+
+Scratch threads do not use worktrees. Cloud environments use their own workspace model rather than the host's local worktree storage.

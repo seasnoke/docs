@@ -1,0 +1,72 @@
+---
+title: Tailscale and Fallback Routes
+description: Expose a host only to your tailnet with Tailscale Serve HTTPS, then use ordered fallback routes for failover.
+icon: Network
+---
+
+Tailscale is the recommended way to reach a Seasnoke host beyond a trusted LAN. The host integrates with the Tailscale CLI rather than implementing the protocol itself.
+
+## Detection
+
+A host detects Tailscale by running a bounded `tailscale status --json` probe and caching the result briefly. The Connections settings page shows an additive Tailscale card on hosts that support it. The card distinguishes:
+
+- Tailscale not installed
+- installed but not logged in or not running
+- running, with the machine's MagicDNS name when available
+- currently serving the host over HTTPS
+
+Older hosts omit the card entirely.
+
+## Enable HTTPS serving
+
+Turn on the Tailscale switch in **Settings → Connections** on the host. The host runs:
+
+```bash
+tailscale serve --bg --https=443 http://127.0.0.1:<host-port>
+```
+
+Tailscale terminates HTTPS for the machine's MagicDNS name, usually shaped like:
+
+```text
+https://machine.tailnet-name.ts.net
+```
+
+Use **Copy HTTPS URL** to copy that address. Turning the switch off runs the matching `tailscale serve --https=443 off` command.
+
+<Callout type="info" title="Tailnet-only">
+This integration uses Tailscale Serve, not Tailscale Funnel. Seasnoke does not enable a public internet endpoint. Only devices allowed by your tailnet policy can reach the MagicDNS HTTPS URL.
+</Callout>
+
+## Authentication and exposure
+
+Tailscale forwarding makes remote traffic arrive at the host's loopback listener. Because loopback is normally trusted, enabling Tailscale Serve also turns on the host's credential checks before serving starts. It does **not** open the separate LAN remote-access listener.
+
+Changing Tailscale serving is an exposure-changing owner action. It requires an owner-class credential such as the owner pairing token, a personal API token, or a Zalthar owner identity. Paired-device tokens and per-run agent tokens cannot change it.
+
+When the desktop app enables serving from the same machine, the host returns a bootstrap device token once so that app's own later loopback requests remain authenticated. Plaintext device tokens are not returned by later `GET` responses.
+
+## Fallback routes and failover
+
+A remote-host environment has one primary URL plus an ordered fallback list. During connect, the app probes:
+
+1. the primary URL
+2. each fallback route in order
+
+The first URL with a healthy `/api/host/info` response becomes the route for that connection attempt. Each probe is bounded, so a dead interface does not block the other environments.
+
+To manage routes:
+
+1. Open **Settings → Environments**.
+2. Open the host environment's actions menu.
+3. Choose **Fallback routes…**.
+4. Add, remove, or reorder URLs.
+
+A common arrangement is a fast LAN HTTP URL as primary and the Tailscale HTTPS URL as fallback. Reverse-proxy HTTPS URLs can be in the list as well. Routes must be `http` or `https` URLs; whitespace and other schemes are rejected. Changes persist immediately.
+
+Fallback routes apply to ordinary remote hosts. SSH-managed environments already control reachability through their SSH tunnel and do not use this route list.
+
+## Choosing Tailscale or SSH
+
+Use **Tailscale** when both the host and clients are on your tailnet and you want a durable HTTPS URL. Use an [SSH host](/docs/using-seasnoke/ssh-hosts) when OpenSSH access is already the trust boundary or the machine is not on a tailnet. They solve different transport problems and can coexist as separate environments.
+
+Do not expose the plaintext LAN listener directly to the internet. If neither Tailscale nor SSH fits, use an HTTPS reverse proxy that preserves bearer headers and WebSocket upgrades.

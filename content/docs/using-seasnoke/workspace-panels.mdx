@@ -72,7 +72,7 @@ Project scripts are reusable commands shown in the terminal toolbar and **Action
 
 A repository can check in `seasnoke.json` with a `scripts` object or array. Entries may be concise name/command pairs or the same structured object shape. Settings → Project → Actions lists unimported scripts for one-click import, and the terminal Actions menu offers **Import & run** for scripts not already saved. Importing writes them into the project's saved actions only after the scripts are saved or the import-and-run flow persists the updated list.
 
-If a script has `auto_open_preview` and a `preview_url`, running it enqueues the command in the active terminal and opens that URL in the preview browser.
+If a script has `auto_open_preview` and a `preview_url`, running it enqueues the command in the active terminal and opens that URL in the preview browser. A keyed script is also registered as a dynamic `script.<id>.run` command for the active thread; see [Projects and worktrees](/docs/using-seasnoke/projects-worktrees#project-script-shortcuts).
 
 ## Preview browser, element picker, and PiP
 
