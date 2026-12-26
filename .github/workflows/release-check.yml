@@ -36,14 +36,6 @@ jobs:
           - { name: 'Linux arm64 (host only)', os: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
-      - name: What Cloudflare answers
-        shell: bash
-        run: |
-          for u in https://updates.seasnoke.com/install.sh https://updates.seasnoke.com/releases/latest/desktop.json https://updates.seasnoke.com/releases/latest/SHA256SUMS https://seasnoke.com/ https://app.seasnoke.com/; do
-            echo "curl $u"; curl -s -o body -D - "$u" | grep -iE '^HTTP|cf-mitigated|^server' ; head -c 120 body; echo
-          done
-          curl -s -o /dev/null -w 'browser agent %{http_code}\n' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36' https://updates.seasnoke.com/install.sh
-          curl -s -o /dev/null -w 'wget agent %{http_code}\n' -A 'Wget/1.21' https://updates.seasnoke.com/install.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -54,6 +46,9 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           PICTURES: pictures
+          # The same bucket as updates.seasnoke.com. Cloudflare's bot check stops
+          # GitHub's machines there.
+          SITE: https://pub-f11b7778185044acb952118a96c1c937.r2.dev
         run: |
           cp scripts/check-release.mjs release-check-tools/
           run=(node release-check-tools/check-release.mjs)

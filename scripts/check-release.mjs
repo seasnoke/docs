@@ -12,7 +12,8 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron } from "playwright-core";
 
-const SITE = "https://updates.seasnoke.com";
+const PUBLIC = "https://updates.seasnoke.com";
+const SITE = process.env.SITE || PUBLIC;
 const { platform, arch } = process;
 const pictures = resolve(process.env.PICTURES || "release-check");
 const work = mkdtempSync(join(tmpdir(), "seasnoke-check-"));
@@ -45,6 +46,11 @@ const until = async (what, attempt, seconds = 60) => {
 
 const version = process.argv[2]?.replace(/^v/, "") || JSON.parse(await get("releases/latest/desktop.json")).version;
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`not a version: ${version}`);
+if (SITE !== PUBLIC) {
+  // People on cloud servers get the same answer as this machine.
+  const { status } = await fetch(`${PUBLIC}/install.sh`);
+  if (status !== 200) console.log(`::warning::${PUBLIC}/install.sh answers HTTP ${status} on this machine`);
+}
 const release = `releases/v${version}`;
 console.log(`Seasnoke ${version} on ${platform} ${arch}`);
 const sums = new Map(
@@ -55,7 +61,11 @@ const sums = new Map(
 async function installer(name, args, env = {}) {
   const file = join(work, name);
   writeFileSync(file, await get(name));
-  console.log(run("sh", [file, "--version", version, ...args], { env: { ...process.env, ...env } }));
+  console.log(
+    run("sh", [file, "--version", version, ...args], {
+      env: { ...process.env, SEASNOKE_DOWNLOAD_BASE: `${SITE}/releases`, ...env },
+    }),
+  );
 }
 /** Downloads a zip, checks it against SHA256SUMS and unpacks it (Windows). */
 async function unzip(name) {
