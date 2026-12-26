@@ -1,0 +1,60 @@
+# Installs the published Seasnoke downloads on real macOS, Windows and Linux
+# machines, starts the host and opens the app. Started by hand after a release
+# is uploaded, and every Monday to notice a system update that breaks it.
+name: release-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to check, for example 0.4.3 (default the latest)
+        required: false
+        type: string
+  schedule:
+    - cron: "23 5 * * 1"
+  pull_request:
+    paths:
+      - scripts/check-release.mjs
+      - .github/workflows/release-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS (Apple silicon), os: macos-15 }
+          - { name: macOS (Intel), os: macos-15-intel }
+          - { name: Windows, os: windows-2022 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Linux (arm64, host only), os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --prefix release-check-tools playwright-core@1
+      - name: Install and open
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          PICTURES: pictures
+        run: |
+          cp scripts/check-release.mjs release-check-tools/
+          run=(node release-check-tools/check-release.mjs)
+          [ "$RUNNER_OS" = Linux ] && run=(xvfb-run -a "${run[@]}")
+          "${run[@]}" ${VERSION:+"$VERSION"}
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures/
+          if-no-files-found: ignore
