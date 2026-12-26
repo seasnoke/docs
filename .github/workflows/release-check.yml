@@ -29,8 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'macOS 14 (Apple silicon)', os: macos-14 }
-          - { name: 'macOS 26 (Apple silicon)', os: macos-26 }
+          - { name: macOS (Apple silicon), os: macos-26 }
           - { name: macOS (Intel), os: macos-15-intel }
           - { name: Windows, os: windows-2022 }
           - { name: Linux, os: ubuntu-24.04 }
